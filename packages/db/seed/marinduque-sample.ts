@@ -1,0 +1,97 @@
+import type { PsgcData } from './psgc.js';
+
+/**
+ * Marinduque, copied from the PSA PSGC publication of 30 September 2026 (3Q 2026):
+ * the region, the province, its six municipalities and the barangays of Santa Cruz.
+ * The seed uses it when no PSGC workbook is in seed/data/ (e.g. in CI), so the
+ * sample workspace always has real codes. Re-copy it if the PSA changes these rows.
+ */
+
+const REGION = '1700000000';
+const PROVINCE = '1704000000';
+const SANTA_CRUZ = '1704005000';
+
+const MUNICIPALITIES: Array<[code: string, name: string]> = [
+  ['1704001000', 'Boac'],
+  ['1704002000', 'Buenavista'],
+  ['1704003000', 'Gasan'],
+  ['1704004000', 'Mogpog'],
+  ['1704005000', 'Santa Cruz'],
+  ['1704006000', 'Torrijos'],
+];
+
+const SANTA_CRUZ_BARANGAYS: Array<[code: string, name: string]> = [
+  ['1704005001', 'Alobo'],
+  ['1704005002', 'Angas'],
+  ['1704005003', 'Aturan'],
+  ['1704005004', 'Bagong Silang Pob.'],
+  ['1704005005', 'Baguidbirin'],
+  ['1704005006', 'Baliis'],
+  ['1704005007', 'Balogo'],
+  ['1704005008', 'Banahaw Pob.'],
+  ['1704005009', 'Bangcuangan'],
+  ['1704005010', 'Banogbog'],
+  ['1704005011', 'Biga'],
+  ['1704005012', 'Botilao'],
+  ['1704005013', 'Buyabod'],
+  ['1704005014', 'Dating Bayan'],
+  ['1704005015', 'Devilla'],
+  ['1704005016', 'Dolores'],
+  ['1704005017', 'Haguimit'],
+  ['1704005018', 'Hupi'],
+  ['1704005019', 'Ipil'],
+  ['1704005020', 'Jolo'],
+  ['1704005021', 'Kaganhao'],
+  ['1704005022', 'Kalangkang'],
+  ['1704005023', 'Kamandugan'],
+  ['1704005024', 'Kasily'],
+  ['1704005025', 'Kilo-kilo'],
+  ['1704005026', 'Kinyaman'],
+  ['1704005027', 'Labo'],
+  ['1704005028', 'Lamesa'],
+  ['1704005029', 'Landy'],
+  ['1704005030', 'Lapu-lapu Pob.'],
+  ['1704005031', 'Libjo'],
+  ['1704005032', 'Lipa'],
+  ['1704005033', 'Lusok'],
+  ['1704005034', 'Maharlika Pob.'],
+  ['1704005035', 'Makulapnit'],
+  ['1704005036', 'Maniwaya'],
+  ['1704005037', 'Manlibunan'],
+  ['1704005038', 'Masaguisi'],
+  ['1704005039', 'Masalukot'],
+  ['1704005040', 'Matalaba'],
+  ['1704005041', 'Mongpong'],
+  ['1704005042', 'Morales'],
+  ['1704005043', 'Napo'],
+  ['1704005044', 'Pag-Asa Pob.'],
+  ['1704005045', 'Pantayin'],
+  ['1704005047', 'Polo'],
+  ['1704005048', 'Pulong-Parang'],
+  ['1704005049', 'Punong'],
+  ['1704005050', 'San Antonio'],
+  ['1704005051', 'San Isidro'],
+  ['1704005052', 'Tagum'],
+  ['1704005053', 'Tamayo'],
+  ['1704005054', 'Tambangan'],
+  ['1704005055', 'Tawiran'],
+  ['1704005056', 'Taytay'],
+];
+
+export const marinduqueSample: PsgcData = {
+  regions: [{ code: REGION, name: 'MIMAROPA Region' }],
+  provinces: [{ code: PROVINCE, name: 'Marinduque', kind: 'PROVINCE', regionCode: REGION }],
+  municipalities: MUNICIPALITIES.map(([code, name]) => ({
+    code,
+    name,
+    kind: 'MUNICIPALITY' as const,
+    regionCode: REGION,
+    provinceCode: PROVINCE,
+  })),
+  barangays: SANTA_CRUZ_BARANGAYS.map(([code, name]) => ({
+    code,
+    name,
+    municipalityCode: SANTA_CRUZ,
+  })),
+  skipped: [],
+};

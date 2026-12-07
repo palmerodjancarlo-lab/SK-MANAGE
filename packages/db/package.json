@@ -17,13 +17,14 @@
     "generate": "prisma generate",
     "build": "tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json --watch --preserveWatchOutput",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint src",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.seed.json",
+    "lint": "eslint src seed",
     "test": "vitest run",
     "migrate:dev": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
     "migrate:status": "prisma migrate status",
-    "studio": "prisma studio"
+    "studio": "prisma studio",
+    "seed": "tsx seed/index.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
@@ -33,9 +34,12 @@
     "@esk/config": "workspace:*",
     "@esk/types": "workspace:*",
     "@types/node": "^24.0.0",
+    "bcryptjs": "3.0.3",
     "dotenv": "^18.0.10",
     "eslint": "^10.16.0",
+    "exceljs": "4.4.0",
     "prisma": "7.10.1",
+    "tsx": "4.23.15",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   }

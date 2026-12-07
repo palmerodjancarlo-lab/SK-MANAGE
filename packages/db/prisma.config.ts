@@ -10,6 +10,7 @@ export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: {
     path: 'prisma/migrations',
+    seed: 'tsx seed/index.ts',
   },
   datasource: {
     // Migrations use Neon's direct (non-pooled) connection. `prisma generate` needs no URL.

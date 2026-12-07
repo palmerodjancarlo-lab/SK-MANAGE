@@ -18,7 +18,8 @@
     "db:generate": "pnpm --filter @esk/db run generate",
     "db:migrate": "pnpm --filter @esk/db run migrate:dev",
     "db:deploy": "pnpm --filter @esk/db run migrate:deploy",
-    "db:studio": "pnpm --filter @esk/db run studio"
+    "db:studio": "pnpm --filter @esk/db run studio",
+    "db:seed": "pnpm --filter @esk/db run seed"
   },
   "devDependencies": {
     "@esk/config": "workspace:*",

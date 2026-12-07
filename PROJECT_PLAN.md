@@ -462,7 +462,7 @@ Rules:
 
 ## 10. Deployment
 
-New GitHub repo (`e-sk-manage-v2`) → new Vercel and Render projects. The old repo and deployments stay untouched until the new version is ready to demo; then turn off their auto-deploy.
+New GitHub repo ([`SK-MANAGE`](https://github.com/palmerodjancarlo-lab/SK-MANAGE)) → new Vercel and Render projects. The old repo and deployments stay untouched until the new version is ready to demo; then turn off their auto-deploy.
 
 | Part | Host | Settings |
 |---|---|---|
@@ -473,6 +473,8 @@ New GitHub repo (`e-sk-manage-v2`) → new Vercel and Render projects. The old r
 **Local development uses the Neon `dev` branch.** The developer's local `.env` (repo root, never committed) points `DATABASE_URL` and `DIRECT_URL` at the `dev` branch. Render's environment points them at the `production` branch. **Docker is optional and not required**: nothing in the repo depends on it. A local PostgreSQL also works if someone prefers it; only the connection strings change.
 - `DATABASE_URL`: the **pooled** connection string (host contains `-pooler`), used by the running API
 - `DIRECT_URL`: the **direct** connection string (no `-pooler`), used by Prisma migrations
+
+**Seed** (`pnpm db:seed`, safe to run again): imports the PSA PSGC workbook in `packages/db/seed/data/` (falls back to a Marinduque extract of it when the file is absent), then, outside production only, the sample Tawiran workspace and, if `SEED_DEV_PASSWORD` is set, one development sign-in per staff role. To load a newer PSGC publication, replace the workbook and run the seed again: rows are matched by PSGC code, so workspaces stay linked.
 - To start fresh, reset the `dev` branch from `production` in the Neon console; production data is never touched from a laptop
 - Tests that write data use the `dev` branch (or a separate Neon branch for CI), never `production`
 

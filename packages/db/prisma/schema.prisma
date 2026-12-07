@@ -46,13 +46,84 @@ enum WorkspaceStatus {
   SUSPENDED
 }
 
+enum ProvinceKind {
+  PROVINCE
+  /// NCR districts, which older PSGC files list at province level.
+  DISTRICT
+}
+
+enum MunicipalityKind {
+  CITY
+  MUNICIPALITY
+  /// e.g. the districts of the City of Manila, which hold barangays.
+  SUB_MUNICIPALITY
+}
+
+enum AuthCodePurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+  CHANGE_EMAIL
+}
+
+enum OnboardingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum FileVisibility {
+  /// Anyone, e.g. seals on the public page.
+  PUBLIC
+  /// Signed-in users of the workspace.
+  WORKSPACE
+  /// Only roles allowed by the owning module, e.g. onboarding proofs, IDs, receipt originals.
+  PRIVATE
+}
+
+enum SealKind {
+  BARANGAY
+  SK
+  MUNICIPALITY
+}
+
+enum ListKey {
+  SITIO
+  PROGRAM_CATEGORY
+  BENEFICIARY_GROUP
+  ACTIVITY_TYPE
+  EVENT_TYPE
+  ANNOUNCEMENT_CATEGORY
+  YOUTH_CLASSIFICATION
+}
+
+enum TermStatus {
+  INCOMING
+  ACTIVE
+  PAST
+}
+
+enum OfficialPosition {
+  CHAIRPERSON
+  SECRETARY
+  TREASURER
+  KAGAWAD
+}
+
+enum OfficialKind {
+  ELECTED
+  APPOINTED
+}
+
 // ── Locations (PSGC) ───────────────────────────────────────────────
 
+/// Imported from the PSA PSGC publication (packages/db/seed). Codes are 10 digits;
+/// rows are matched by code on re-import, so ids never change.
 model Region {
-  id        String     @id @default(cuid())
-  psgcCode  String     @unique
-  name      String
-  provinces Province[]
+  id             String         @id @default(cuid())
+  psgcCode       String         @unique
+  name           String
+  provinces      Province[]
+  municipalities Municipality[]
 
   @@map("regions")
 }
@@ -61,6 +132,7 @@ model Province {
   id             String         @id @default(cuid())
   psgcCode       String         @unique
   name           String
+  kind           ProvinceKind   @default(PROVINCE)
   regionId       String
   region         Region         @relation(fields: [regionId], references: [id])
   municipalities Municipality[]
@@ -69,15 +141,21 @@ model Province {
   @@map("provinces")
 }
 
+/// A city or municipality. Independent cities have no province in the PSGC.
 model Municipality {
-  id         String     @id @default(cuid())
-  psgcCode   String     @unique
+  id         String              @id @default(cuid())
+  psgcCode   String              @unique
   name       String
-  isCity     Boolean    @default(false)
-  provinceId String
-  province   Province   @relation(fields: [provinceId], references: [id])
+  kind       MunicipalityKind    @default(MUNICIPALITY)
+  regionId   String
+  region     Region              @relation(fields: [regionId], references: [id])
+  provinceId String?
+  province   Province?           @relation(fields: [provinceId], references: [id])
   barangays  Barangay[]
+  admins     User[]              @relation("MunicipalAdmins")
+  onboarding OnboardingRequest[]
 
+  @@index([regionId])
   @@index([provinceId])
   @@map("municipalities")
 }
@@ -85,19 +163,29 @@ model Municipality {
 /// A barangay from the PSGC list. It becomes a workspace once onboarded:
 /// then it has a slug and a workspace status.
 model Barangay {
-  id              String           @id @default(cuid())
-  psgcCode        String           @unique
-  name            String
-  municipalityId  String
-  municipality    Municipality     @relation(fields: [municipalityId], references: [id])
-  slug            String?          @unique
-  workspaceStatus WorkspaceStatus?
-  users           User[]
-  youth           YouthProfile[]
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
+  id               String              @id @default(cuid())
+  psgcCode         String              @unique
+  name             String
+  municipalityId   String
+  municipality     Municipality        @relation(fields: [municipalityId], references: [id])
+  slug             String?             @unique
+  workspaceStatus  WorkspaceStatus?
+  /// When the workspace setup wizard was finished.
+  setupCompletedAt DateTime?
+  users            User[]
+  youth            YouthProfile[]
+  settings         WorkspaceSettings?
+  seals            Seal[]
+  listItems        ListItem[]
+  committees       Committee[]
+  councilTerms     CouncilTerm[]
+  invites          Invite[]
+  files            StoredFile[]
+  onboarding       OnboardingRequest[]
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
 
-  @@unique([municipalityId, name])
+  @@index([municipalityId, name])
   @@index([workspaceStatus])
   @@map("barangays")
 }
@@ -105,33 +193,42 @@ model Barangay {
 // ── People ─────────────────────────────────────────────────────────
 
 model User {
-  id                String    @id @default(cuid())
+  id                String            @id @default(cuid())
   /// Stored lower-case.
-  email             String    @unique
+  email             String            @unique
   passwordHash      String
   firstName         String
   middleName        String?
   lastName          String
   suffix            String?
   role              Role
+  contactNumber     String?
   /// Null only for SUPER_ADMIN and MUNICIPAL_ADMIN.
   barangayId        String?
-  barangay          Barangay? @relation(fields: [barangayId], references: [id])
-  isActive          Boolean   @default(true)
+  barangay          Barangay?         @relation(fields: [barangayId], references: [id])
+  /// Set only for MUNICIPAL_ADMIN: the municipality they monitor.
+  municipalityId    String?
+  municipality      Municipality?     @relation("MunicipalAdmins", fields: [municipalityId], references: [id])
+  isActive          Boolean           @default(true)
   emailVerifiedAt   DateTime?
-  failedLogins      Int       @default(0)
+  failedLogins      Int               @default(0)
   lockedUntil       DateTime?
   /// Tokens issued before this are refused.
   passwordChangedAt DateTime?
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
   createdById       String?
   updatedById       String?
   archivedAt        DateTime?
   archivedById      String?
   archiveReason     String?
+  refreshTokens     RefreshToken[]
+  authCodes         AuthCode[]
+  headOfCommittees  Committee[]       @relation("CommitteeHead")
+  officialRecords   CouncilOfficial[]
 
   @@index([barangayId, role])
+  @@index([municipalityId])
   @@map("users")
 }
 
@@ -191,4 +288,263 @@ model AuditLog {
   @@index([entity, entityId])
   @@index([actorId, createdAt])
   @@map("audit_logs")
+}
+
+// ── Sign-in ────────────────────────────────────────────────────────
+
+/// Refresh tokens are rotated on every use. A token presented after it was
+/// replaced means it was stolen: the whole family is revoked.
+model RefreshToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SHA-256 of the token; the token itself is never stored.
+  tokenHash  String    @unique
+  familyId   String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  replacedAt DateTime?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+/// One-time 6-digit codes, stored as an HMAC, valid 15 minutes (10 for email change),
+/// at most 5 wrong tries (PROJECT_PLAN.md §5.1).
+model AuthCode {
+  id         String          @id @default(cuid())
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose    AuthCodePurpose
+  codeHash   String
+  /// For CHANGE_EMAIL: the address the code was sent to.
+  newEmail   String?
+  attempts   Int             @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime        @default(now())
+
+  @@index([userId, purpose])
+  @@map("auth_codes")
+}
+
+/// An invitation to become an official or admin. Accepting it sets the password.
+model Invite {
+  id             String    @id @default(cuid())
+  /// Null for SUPER_ADMIN and MUNICIPAL_ADMIN invites.
+  barangayId     String?
+  barangay       Barangay? @relation(fields: [barangayId], references: [id])
+  municipalityId String?
+  email          String
+  role           Role
+  firstName      String?
+  lastName       String?
+  /// The council seat this invite fills, if any.
+  officialId     String?
+  tokenHash      String    @unique
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  acceptedUserId String?
+  revokedAt      DateTime?
+  invitedById    String?
+  createdAt      DateTime  @default(now())
+
+  @@index([barangayId, email])
+  @@map("invites")
+}
+
+// ── Workspaces ─────────────────────────────────────────────────────
+
+/// A chairperson's request to open a workspace for their barangay.
+model OnboardingRequest {
+  id             String           @id @default(cuid())
+  barangayId     String
+  barangay       Barangay         @relation(fields: [barangayId], references: [id])
+  municipalityId String
+  municipality   Municipality     @relation(fields: [municipalityId], references: [id])
+  requesterName  String
+  requesterEmail String
+  requesterPhone String?
+  position       OfficialPosition @default(CHAIRPERSON)
+  proofFileId    String?
+  proofFile      StoredFile?      @relation(fields: [proofFileId], references: [id])
+  message        String?
+  status         OnboardingStatus @default(PENDING)
+  reviewedById   String?
+  reviewedAt     DateTime?
+  reviewNote     String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([status, createdAt])
+  @@index([municipalityId, status])
+  @@map("onboarding_requests")
+}
+
+/// Workspace settings (PROJECT_PLAN.md §5.2). Budget limits are defaults
+/// to verify with DBM/DILG guidelines.
+model WorkspaceSettings {
+  id                     String   @id @default(cuid())
+  barangayId             String   @unique
+  barangay               Barangay @relation(fields: [barangayId], references: [id])
+  fiscalYear             Int
+  /// The SK fund (10% share) expected for the fiscal year; the Annual Budget starts from it.
+  skFundAmount           Decimal? @db.Decimal(14, 2)
+  /// Word used for parts of the barangay in the UI: "Sitio" or "Purok".
+  areaLabel              String   @default("Sitio")
+  resolutionNumberFormat String   @default("SK-RES-{YYYY}-{NNN}")
+  minutesNumberFormat    String   @default("SK-MIN-{YYYY}-{NNN}")
+  programNumberFormat    String   @default("PRJ-{YYYY}-{NNN}")
+  documentNumberFormat   String   @default("DOC-{YYYY}-{NNN}")
+  psLimitPercent         Decimal  @default(25) @db.Decimal(5, 2)
+  trainingLimitPercent   Decimal  @default(15) @db.Decimal(5, 2)
+  capitalOutlayMinimum   Decimal  @default(50000) @db.Decimal(14, 2)
+  contactEmail           String?
+  contactPhone           String?
+  officeAddress          String?
+  facebookUrl            String?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  createdById            String?
+  updatedById            String?
+
+  @@map("workspace_settings")
+}
+
+/// An uploaded file. Phase 2 keeps small files in the database behind the
+/// FileStorage interface; later phases can move them to object storage.
+model StoredFile {
+  id          String              @id @default(cuid())
+  barangayId  String?
+  barangay    Barangay?           @relation(fields: [barangayId], references: [id])
+  purpose     String
+  fileName    String
+  mimeType    String
+  sizeBytes   Int
+  sha256      String
+  visibility  FileVisibility
+  bytes       Bytes
+  createdAt   DateTime            @default(now())
+  createdById String?
+  seals       Seal[]
+  onboarding  OnboardingRequest[]
+
+  @@index([barangayId, purpose])
+  @@map("stored_files")
+}
+
+model Seal {
+  id          String     @id @default(cuid())
+  barangayId  String
+  barangay    Barangay   @relation(fields: [barangayId], references: [id])
+  kind        SealKind
+  fileId      String
+  file        StoredFile @relation(fields: [fileId], references: [id])
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  createdById String?
+  updatedById String?
+
+  @@unique([barangayId, kind])
+  @@map("seals")
+}
+
+/// Lists each workspace keeps (sitios, categories, types …). Records point to items
+/// by id, so a rename shows everywhere. Hidden items stay on old records.
+model ListItem {
+  id          String   @id @default(cuid())
+  barangayId  String
+  barangay    Barangay @relation(fields: [barangayId], references: [id])
+  listKey     ListKey
+  label       String
+  sortOrder   Int      @default(0)
+  isHidden    Boolean  @default(false)
+  /// Built-in items can be renamed or hidden but not removed.
+  isLocked    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdById String?
+  updatedById String?
+
+  @@unique([barangayId, listKey, label])
+  @@index([barangayId, listKey, sortOrder])
+  @@map("list_items")
+}
+
+model Committee {
+  id            String    @id @default(cuid())
+  barangayId    String
+  barangay      Barangay  @relation(fields: [barangayId], references: [id])
+  name          String
+  description   String?
+  headUserId    String?
+  head          User?     @relation("CommitteeHead", fields: [headUserId], references: [id])
+  sortOrder     Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  createdById   String?
+  updatedById   String?
+  archivedAt    DateTime?
+  archivedById  String?
+  archiveReason String?
+
+  @@unique([barangayId, name])
+  @@index([barangayId, sortOrder])
+  @@map("committees")
+}
+
+// ── Council ────────────────────────────────────────────────────────
+
+/// An SK term. One ACTIVE term per workspace; an INCOMING one can be set up ahead.
+model CouncilTerm {
+  id          String            @id @default(cuid())
+  barangayId  String
+  barangay    Barangay          @relation(fields: [barangayId], references: [id])
+  label       String
+  startsOn    DateTime          @db.Date
+  endsOn      DateTime          @db.Date
+  status      TermStatus
+  startedAt   DateTime?
+  endedAt     DateTime?
+  officials   CouncilOfficial[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  createdById String?
+  updatedById String?
+
+  @@index([barangayId, status])
+  @@map("council_terms")
+}
+
+/// A seat in a term. Linked to a user account once the invite is accepted.
+model CouncilOfficial {
+  id          String           @id @default(cuid())
+  termId      String
+  term        CouncilTerm      @relation(fields: [termId], references: [id], onDelete: Cascade)
+  barangayId  String
+  userId      String?
+  user        User?            @relation(fields: [userId], references: [id])
+  position    OfficialPosition
+  kind        OfficialKind
+  firstName   String
+  middleName  String?
+  lastName    String
+  suffix      String?
+  email       String?
+  sortOrder   Int              @default(0)
+  startedOn   DateTime?        @db.Date
+  endedOn     DateTime?        @db.Date
+  endReason   String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  createdById String?
+  updatedById String?
+
+  @@index([barangayId, termId])
+  @@index([userId])
+  @@map("council_officials")
 }

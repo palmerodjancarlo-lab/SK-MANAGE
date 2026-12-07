@@ -70,7 +70,9 @@ Shared packages are compiled to `dist/` and must be built before the apps; `turb
 4. **Database**
    ```bash
    pnpm db:migrate        # applies migrations to the Neon dev branch
+   pnpm db:seed           # locations (PSGC), the sample Tawiran workspace, dev sign-ins
    ```
+   The seed reads the PSA PSGC workbook in `packages/db/seed/data/` (about 42,000 barangays; takes a minute the first time). Set `SEED_DEV_PASSWORD` in `.env` to also create one sign-in per staff role (`super@esk.test`, `municipal@esk.test`, `admin@`, `chair@`, `secretary@`, `treasurer@`, `kagawad@tawiran.test`).
 
 5. **Run**
    ```bash
@@ -91,6 +93,7 @@ Shared packages are compiled to `dist/` and must be built before the apps; `turb
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript across the repo |
 | `pnpm format` | Format with Prettier |
 | `pnpm db:migrate` | Create and apply a migration after editing `packages/db/prisma/schema.prisma` |
+| `pnpm db:seed` | Load locations and the sample workspace (safe to run again) |
 | `pnpm db:generate` | Regenerate the Prisma client |
 | `pnpm db:studio` | Browse the dev database |
 | `pnpm --filter @esk/api test` | Run one package's tests |

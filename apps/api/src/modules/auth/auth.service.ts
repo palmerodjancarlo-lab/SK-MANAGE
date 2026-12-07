@@ -192,6 +192,38 @@ export class AuthService {
     };
   }
 
+  async updateProfile(
+    actor: AuthUser,
+    input: {
+      firstName?: string;
+      middleName?: string | null;
+      lastName?: string;
+      suffix?: string | null;
+      contactNumber?: string | null;
+    },
+    client: ClientInfo,
+  ) {
+    const keys = Object.keys(input) as Array<keyof typeof input>;
+    await this.prisma.$transaction(async (tx) => {
+      const before = await tx.user.findUniqueOrThrow({ where: { id: actor.id }, select: meSelect });
+      await tx.user.update({ where: { id: actor.id }, data: { ...input, updatedById: actor.id } });
+      await this.audit.record(
+        {
+          action: 'user.profile_updated',
+          entity: 'User',
+          entityId: actor.id,
+          barangayId: actor.barangayId,
+          actor,
+          before: Object.fromEntries(keys.map((k) => [k, before[k]])),
+          after: input,
+          ...client,
+        },
+        tx,
+      );
+    });
+    return this.me(actor.id);
+  }
+
   // ── Passwords ────────────────────────────────────────────────────
 
   /** Always answers the same, whether or not the email has an account. */

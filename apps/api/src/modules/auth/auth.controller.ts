@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Req,
   Res,
@@ -25,11 +26,13 @@ import {
   type LoginInput,
   MESSAGES,
   resetPasswordSchema,
+  updateProfileSchema,
   type ResetPasswordInput,
   verifyCodeSchema,
   type VerifyCodeInput,
 } from '@esk/validation';
 import type { Request, Response } from 'express';
+import type { z } from 'zod';
 import type { AuthUser, ClientInfo } from '../../common/auth/auth-user.js';
 import { Client, CurrentUser, Public, SignedIn } from '../../common/auth/decorators.js';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe.js';
@@ -91,6 +94,17 @@ export class AuthController {
   @ApiOperation({ summary: 'The signed-in account and its workspace.' })
   async me(@CurrentUser() user: AuthUser) {
     return { data: await this.auth.me(user.id) };
+  }
+
+  @SignedIn()
+  @Patch('me')
+  @ApiOperation({ summary: 'Update your own name and contact number.' })
+  async updateMe(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodValidationPipe(updateProfileSchema)) body: z.output<typeof updateProfileSchema>,
+    @Client() client: ClientInfo,
+  ) {
+    return { data: await this.auth.updateProfile(user, body, client) };
   }
 
   @Public()

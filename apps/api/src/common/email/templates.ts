@@ -77,3 +77,18 @@ export function inviteEmail(
     { label: 'Accept the invite', url: invite.url },
   );
 }
+
+export function onboardingReceivedEmail(to: string, workspace: string) {
+  return compose(to, 'We received your e-SK Manage request', [
+    `Thank you. Your request to open an e-SK Manage workspace for ${workspace} was received.`,
+    'A super administrator or your municipal admin will review it. You will get an email with an invite link once it is approved.',
+  ]);
+}
+
+export function onboardingRejectedEmail(to: string, workspace: string, reason: string) {
+  return compose(to, 'Your e-SK Manage request was not approved', [
+    `Your request to open an e-SK Manage workspace for ${workspace} was not approved.`,
+    `Reason: ${reason}`,
+    'You can send a new request once the issue is fixed.',
+  ]);
+}

@@ -9,8 +9,14 @@ import { EmailModule } from './common/email/email.module.js';
 import { ApiExceptionFilter } from './common/filters/api-exception.filter.js';
 import { SecurityModule } from './common/security/security.module.js';
 import { ROOT_ENV_FILE, validateEnv } from './config/env.js';
+import { ArchiveModule } from './modules/archive/archive.module.js';
+import { AuditLogsModule } from './modules/audit-logs/audit-logs.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { BarangaysModule } from './modules/barangays/barangays.module.js';
+import { CouncilModule } from './modules/council/council.module.js';
+import { FilesModule } from './modules/files/files.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { UsersModule } from './modules/users/users.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
@@ -27,8 +33,14 @@ import { PrismaModule } from './prisma/prisma.module.js';
     SecurityModule,
     AuditModule,
     EmailModule,
+    FilesModule,
     HealthModule,
     AuthModule,
+    UsersModule,
+    BarangaysModule,
+    CouncilModule,
+    ArchiveModule,
+    AuditLogsModule,
   ],
   providers: [
     // Order matters: rate limit, then who is calling, then what they may do.

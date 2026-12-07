@@ -28,6 +28,7 @@ const RELATIONS: Record<string, Record<string, Relation>> = {
   barangay: {
     municipality: { model: 'municipality', local: 'municipalityId', foreign: 'id' },
     settings: { model: 'workspaceSettings', local: 'id', foreign: 'barangayId' },
+    seals: { model: 'seal', local: 'id', foreign: 'barangayId', many: true },
   },
   municipality: {
     province: { model: 'province', local: 'provinceId', foreign: 'id' },
@@ -37,7 +38,16 @@ const RELATIONS: Record<string, Record<string, Relation>> = {
   refreshToken: { user: { model: 'user', local: 'userId', foreign: 'id' } },
   authCode: { user: { model: 'user', local: 'userId', foreign: 'id' } },
   invite: { barangay: { model: 'barangay', local: 'barangayId', foreign: 'id' } },
-  councilOfficial: { user: { model: 'user', local: 'userId', foreign: 'id' } },
+  councilOfficial: {
+    user: { model: 'user', local: 'userId', foreign: 'id' },
+    term: { model: 'councilTerm', local: 'termId', foreign: 'id' },
+  },
+  councilTerm: {
+    officials: { model: 'councilOfficial', local: 'id', foreign: 'termId', many: true },
+  },
+  committee: { head: { model: 'user', local: 'headUserId', foreign: 'id' } },
+  onboardingRequest: { barangay: { model: 'barangay', local: 'barangayId', foreign: 'id' } },
+  seal: { file: { model: 'storedFile', local: 'fileId', foreign: 'id' } },
 };
 
 const UNIQUE: Record<string, string[][]> = {
@@ -48,6 +58,10 @@ const UNIQUE: Record<string, string[][]> = {
   municipality: [['psgcCode']],
   province: [['psgcCode']],
   region: [['psgcCode']],
+  listItem: [['barangayId', 'listKey', 'label']],
+  seal: [['barangayId', 'kind']],
+  committee: [['barangayId', 'name']],
+  workspaceSettings: [['barangayId']],
 };
 
 const DEFAULTS: Record<string, () => Row> = {
@@ -83,26 +97,87 @@ const DEFAULTS: Record<string, () => Row> = {
   }),
   barangay: () => ({ slug: null, workspaceStatus: null, setupCompletedAt: null }),
   municipality: () => ({ provinceId: null, kind: 'MUNICIPALITY' }),
-  councilOfficial: () => ({ userId: null }),
+  councilOfficial: () => ({
+    userId: null,
+    middleName: null,
+    suffix: null,
+    email: null,
+    sortOrder: 0,
+    startedOn: null,
+    endedOn: null,
+    endReason: null,
+  }),
+  councilTerm: () => ({ startedAt: null, endedAt: null }),
+  onboardingRequest: () => ({
+    requesterPhone: null,
+    position: 'CHAIRPERSON',
+    proofFileId: null,
+    message: null,
+    status: 'PENDING',
+    reviewedById: null,
+    reviewedAt: null,
+    reviewNote: null,
+  }),
+  workspaceSettings: () => ({
+    skFundAmount: null,
+    areaLabel: 'Sitio',
+    resolutionNumberFormat: 'SK-RES-{YYYY}-{NNN}',
+    minutesNumberFormat: 'SK-MIN-{YYYY}-{NNN}',
+    programNumberFormat: 'PRJ-{YYYY}-{NNN}',
+    documentNumberFormat: 'DOC-{YYYY}-{NNN}',
+    psLimitPercent: '25.00',
+    trainingLimitPercent: '15.00',
+    capitalOutlayMinimum: '50000.00',
+    contactEmail: null,
+    contactPhone: null,
+    officeAddress: null,
+    facebookUrl: null,
+  }),
+  listItem: () => ({ sortOrder: 0, isHidden: false, isLocked: false, createdById: null }),
+  committee: () => ({
+    description: null,
+    headUserId: null,
+    sortOrder: 0,
+    archivedAt: null,
+    archivedById: null,
+    archiveReason: null,
+  }),
 };
 
-function matches(row: Row, where: Where | undefined): boolean {
+type Lookup = (model: string, rel: Relation, row: Row) => Row[];
+
+function matches(model: string, row: Row, where: Where | undefined, lookup: Lookup): boolean {
   if (!where) return true;
+  const relations = RELATIONS[model] ?? {};
   return Object.entries(where).every(([key, cond]) => {
     if (cond === undefined) return true;
-    if (key === 'AND') return (cond as Where[]).every((w) => matches(row, w));
-    if (key === 'OR') return (cond as Where[]).some((w) => matches(row, w));
-    if (key === 'NOT') return !matches(row, cond as Where);
+    if (key === 'AND') return (cond as Where[]).every((w) => matches(model, row, w, lookup));
+    if (key === 'OR') return (cond as Where[]).some((w) => matches(model, row, w, lookup));
+    if (key === 'NOT') return !matches(model, row, cond as Where, lookup);
+    // A relation filter, e.g. { term: { status: 'ACTIVE' } }.
+    const rel = relations[key];
+    if (rel && !rel.many) {
+      const other = lookup(model, rel, row)[0];
+      return cond === null ? !other : !!other && matches(rel.model, other, cond as Where, lookup);
+    }
+    // A compound unique key, e.g. { barangayId_kind: { barangayId, kind } }.
+    if (key.includes('_') && !(key in row) && cond !== null && typeof cond === 'object') {
+      return matches(model, row, cond as Where, lookup);
+    }
     const value = row[key];
     if (cond !== null && typeof cond === 'object' && !(cond instanceof Date)) {
       const ops = cond as Record<string, unknown>;
+      const insensitive = ops.mode === 'insensitive';
+      const norm = (v: unknown) => (insensitive && typeof v === 'string' ? v.toLowerCase() : v);
       return Object.entries(ops).every(([op, operand]) => {
-        if (operand === undefined) return true;
+        if (operand === undefined || op === 'mode') return true;
         switch (op) {
           case 'equals':
-            return eq(value, operand);
+            return eq(norm(value), norm(operand));
           case 'not':
-            return !eq(value, operand);
+            return operand !== null && typeof operand === 'object' && !(operand instanceof Date)
+              ? !matches(model, row, { [key]: operand }, lookup)
+              : !eq(value, operand);
           case 'in':
             return (operand as unknown[]).some((o) => eq(value, o));
           case 'gt':
@@ -113,8 +188,15 @@ function matches(row: Row, where: Where | undefined): boolean {
             return value != null && (value as number) < (operand as number);
           case 'lte':
             return value != null && (value as number) <= (operand as number);
+          case 'contains':
+            return (
+              typeof value === 'string' && (norm(value) as string).includes(norm(operand) as string)
+            );
           case 'startsWith':
-            return typeof value === 'string' && value.startsWith(operand as string);
+            return (
+              typeof value === 'string' &&
+              (norm(value) as string).startsWith(norm(operand) as string)
+            );
           default:
             throw new Error(`fake-prisma: unsupported operator "${op}" on ${key}`);
         }
@@ -238,14 +320,15 @@ export class FakePrisma {
     return out;
   }
 
+  private lookup: Lookup = (_model, rel, row) =>
+    this.table(rel.model).filter((other) => eq(other[rel.foreign], row[rel.local]));
+
   private related(rel: Relation, row: Row, spec: Row): unknown {
-    const candidates = this.table(rel.model).filter((other) =>
-      eq(other[rel.foreign], row[rel.local]),
-    );
+    const candidates = this.lookup('', rel, row);
     const args = spec as { select?: Row; include?: Row; where?: Where };
     if (rel.many)
       return candidates
-        .filter((c) => matches(c, args.where))
+        .filter((c) => matches(rel.model, c, args.where, this.lookup))
         .map((c) => this.project(rel.model, c, args));
     const first = candidates[0];
     return first ? this.project(rel.model, first, args) : null;
@@ -253,7 +336,7 @@ export class FakePrisma {
 
   private model(name: string) {
     const find = (args: { where?: Where; orderBy?: Row | Row[] } = {}) => {
-      let rows = this.table(name).filter((r) => matches(r, args.where));
+      let rows = this.table(name).filter((r) => matches(name, r, args.where, this.lookup));
       const orders = args.orderBy
         ? Array.isArray(args.orderBy)
           ? args.orderBy
@@ -336,17 +419,45 @@ export class FakePrisma {
         this.table(name).push(row);
         return this.project(name, row, args);
       },
-      createMany: async (args: { data: Row[] }) => {
+      createMany: async (args: { data: Row[]; skipDuplicates?: boolean }) => {
+        let count = 0;
         for (const data of args.data) {
           const row = this.build(name, data);
-          this.checkUnique(name, row);
+          try {
+            this.checkUnique(name, row);
+          } catch (error) {
+            if (args.skipDuplicates) continue;
+            throw error;
+          }
           this.table(name).push(row);
+          count++;
         }
-        return { count: args.data.length };
+        return { count };
+      },
+      upsert: async (args: {
+        where: Where;
+        create: Row;
+        update: Row;
+        select?: Row;
+        include?: Row;
+      }) => {
+        const existing = find(args)[0];
+        if (existing) return this.project(name, write(existing, args.update), args);
+        const row = this.build(name, args.create);
+        this.checkUnique(name, row);
+        this.table(name).push(row);
+        return this.project(name, row, args);
+      },
+      deleteMany: async (args: { where?: Where } = {}) => {
+        const rows = this.table(name);
+        const keep = rows.filter((r) => !matches(name, r, args.where, this.lookup));
+        const count = rows.length - keep.length;
+        this.tables[name] = keep;
+        return { count };
       },
       update: async (args: { where: Where; data: Row; select?: Row; include?: Row }) => {
         const rows = this.table(name);
-        const index = rows.findIndex((r) => matches(r, args.where));
+        const index = rows.findIndex((r) => matches(name, r, args.where, this.lookup));
         if (index < 0) throw notFound();
         return this.project(name, write(rows[index]!, args.data), args);
       },
@@ -354,7 +465,7 @@ export class FakePrisma {
         const rows = this.table(name);
         let count = 0;
         for (const row of rows) {
-          if (matches(row, args.where)) {
+          if (matches(name, row, args.where, this.lookup)) {
             write(row, args.data);
             count++;
           }

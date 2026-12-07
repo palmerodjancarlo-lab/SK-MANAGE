@@ -3,7 +3,14 @@ import { ConfigService } from '@nestjs/config';
 import type { Role } from '@esk/types';
 import type { Env } from '../../config/env.js';
 import { EMAIL_SENDER, type EmailSender } from './email-sender.js';
-import { type CodePurpose, codeEmail, emailChangeNotice, inviteEmail } from './templates.js';
+import {
+  type CodePurpose,
+  codeEmail,
+  emailChangeNotice,
+  inviteEmail,
+  onboardingReceivedEmail,
+  onboardingRejectedEmail,
+} from './templates.js';
 
 /** The emails the API sends. Links point at the first WEB_URL origin. */
 @Injectable()
@@ -37,5 +44,13 @@ export class MailService {
   ) {
     const url = `${this.webUrl}/invite/${encodeURIComponent(invite.token)}`;
     return this.sender.send(inviteEmail(to, { ...invite, url }));
+  }
+
+  sendOnboardingReceived(to: string, workspace: string) {
+    return this.sender.send(onboardingReceivedEmail(to, workspace));
+  }
+
+  sendOnboardingRejected(to: string, workspace: string, reason: string) {
+    return this.sender.send(onboardingRejectedEmail(to, workspace, reason));
   }
 }

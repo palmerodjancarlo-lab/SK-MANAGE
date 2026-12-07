@@ -513,6 +513,13 @@ Notes:
 
 Each phase ends with: migrations applied, seed updated, tests passing, deployed to staging.
 
+### Backlog (agreed, not yet scheduled)
+
+Kept here so they are not forgotten; give each a phase before building it.
+
+- **Permanent delete of archived records** (§5.16, `GAP_CHECK.md` F5). Archive and restore exist (Phase 2); permanent delete does not. Chairperson only, only for records already archived, never for money records (funds, expenses, donations, liquidation). Ask for the reason and a typed confirmation; keep an Audit Logs entry that says what was deleted, without its personal data.
+- **System health page** (`GAP_CHECK.md` F6). A "System check" page: for super admins across workspaces, and for each workspace its own. Lists setup and data problems (e.g. a missing seal, no active council term, totals that no longer match their records), each with a link to where it is fixed, plus a "Recalculate totals" action. Builds on `/api/v1/health` (API and database status).
+
 ---
 
 ## 12. Instructions for Claude Code

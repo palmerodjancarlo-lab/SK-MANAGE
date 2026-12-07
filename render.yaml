@@ -1,0 +1,34 @@
+# Render Blueprint for the API (PROJECT_PLAN.md §10).
+# The web app deploys on Vercel; the database is the Neon `production` branch.
+services:
+  - type: web
+    name: e-sk-manage-api
+    runtime: node
+    region: singapore # same region as the Neon database
+    plan: free
+    autoDeploy: true
+    # NODE_ENV=production makes pnpm skip devDependencies (Prisma CLI, Nest CLI, TypeScript),
+    # which the build needs; --prod=false installs them anyway.
+    buildCommand: >-
+      corepack enable &&
+      pnpm install --frozen-lockfile --prod=false &&
+      pnpm --filter @esk/db run migrate:deploy &&
+      pnpm turbo run build --filter=@esk/api...
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: NODE_ENV
+        value: production
+      # Values are set in the Render dashboard, never in this file.
+      - key: DATABASE_URL # Neon production branch, pooled
+        sync: false
+      - key: DIRECT_URL # Neon production branch, direct (migrations)
+        sync: false
+      - key: WEB_URL # the Vercel URL, e.g. https://e-sk-manage-v2.vercel.app
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      // Vitest gives a worker 60s to start (not configurable). While `next build`
+      // holds the CPU, jsdom workers can miss that, so the web tests wait for it.
+      "dependsOn": ["^build", "generate", "build"]
+    }
+  }
+}

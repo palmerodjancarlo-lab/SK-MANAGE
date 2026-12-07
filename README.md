@@ -1,14 +1,130 @@
-# e-SK Manage System
+# e-SK Manage
 
-**Team Members:**
+Project and financial management for the **Sangguniang Kabataan (SK)**: youth records (KK profiling), plans and budgets, programs, assemblies, documents and reports, with the SK's spending open to the public. It starts with Barangay Tawiran, Santa Cruz, Marinduque, and is built so any barangay can adopt it.
+
+**Team members**
 - Djan Carlo C. Palmero
 - Dianne P. Mantala
 - Angel Rose A. Dela Torre
 - Mhervin M. Mabuti
 - Joyzel H. Saguid
 
-**Live Frontend Web Application:** https://e-sk-manage.vercel.app
+| Document | What it is |
+|---|---|
+| [PROJECT_PLAN.md](PROJECT_PLAN.md) | Source of truth: stack, modules, rules, phases, glossary |
+| [DESIGN_BRIEF.md](DESIGN_BRIEF.md) | Visual and UX direction |
+| [GAP_CHECK.md](GAP_CHECK.md) | Features of the old version compared with the plan, with decisions |
 
-**Live Backend API:** https://e-sk-manage-api.onrender.com
+---
 
-**Part 1 Proposal Document:** https://cdn.fbsbx.com/v/t59.2708-21/670355429_2320820221745170_1028523136457569548_n.pdf/e-SK-Manage_Web2.docx.pdf?_nc_cat=111&ccb=1-7&_nc_sid=2b0e22&_nc_eui2=AeFfK4DV2yL_ZcJQc4u0sb7gSd4Sx03ZKmBJ3hLHTdkqYM-fTydrqQgO7jqvvK0y-jiO1wta2IxhMAQX0no7SHOK&_nc_ohc=LfKCavdYwEgQ7kNvwEpRbwR&_nc_oc=Ado8H3dAFv3zrpGrb03pepjk5c7eOqqyfMvX_5sjA7w6FoXlnmCBCB-TIGsPkwqCyZ3wMzYVO4ybRlWps9saEwh5&_nc_zt=7&_nc_ht=cdn.fbsbx.com&_nc_gid=Vf5ERIgz3xBMZcP1b2lFDQ&_nc_ss=7a32e&oh=03_Q7cD5AH5sf_tsOYWXwFwRR8bEBUtT2aTLl855Y6blVQqF4krLQ&oe=69E38C7C&dl=1
+## Stack
+
+TypeScript everywhere, in a Turborepo + pnpm monorepo.
+
+| Part | Technology | Hosted on |
+|---|---|---|
+| Web app / PWA | Next.js 16 (App Router), Tailwind CSS 4, TanStack Query | Vercel |
+| API | NestJS 12 (REST, Swagger) | Render |
+| Database | PostgreSQL + Prisma 7 | Neon (`production` branch; `dev` branch for local work) |
+| Tests | Vitest everywhere | — |
+
+```
+apps/
+  api/            NestJS API            → http://localhost:4000/api/v1  (docs: /api/docs)
+  web/            Next.js web app       → http://localhost:3001
+packages/
+  config/         shared TypeScript, ESLint and Prettier presets
+  types/          enums, labels, API shapes, Manila time helpers
+  validation/     Zod schemas and refusal messages (API + web)
+  permissions/    the one permission map and can() (API + web)
+  api-client/     typed fetchers and React Query hooks
+  db/             Prisma schema, migrations, seed assets, database client
+```
+
+Shared packages are compiled to `dist/` and must be built before the apps; `turbo` does this for you.
+
+---
+
+## Getting started
+
+**You need:** Node.js 24 and Git. Docker is **not** required.
+
+1. **pnpm via Corepack** (comes with Node). If `corepack enable` fails with a permissions error on Windows, install the shim into your user folder instead:
+   ```bash
+   corepack enable                      # or, on Windows without admin:
+   corepack enable --install-directory "%APPDATA%\npm" pnpm
+   ```
+   The repo pins `pnpm@10.34.9`; Corepack picks it up from `package.json`.
+
+2. **Install**
+   ```bash
+   pnpm install
+   ```
+
+3. **Environment.** Copy `.env.example` to `.env` in the repo root and fill in the database URLs from the Neon **`dev`** branch (Neon console → select the `dev` branch → **Connect**):
+   - `DATABASE_URL`: connection string with **pooling on** (host contains `-pooler`)
+   - `DIRECT_URL`: connection string with **pooling off** (used by migrations)
+
+   `.env` is ignored by git. Never point a laptop at the `production` branch.
+
+4. **Database**
+   ```bash
+   pnpm db:migrate        # applies migrations to the Neon dev branch
+   ```
+
+5. **Run**
+   ```bash
+   pnpm dev               # API on :4000, web on :3001, packages in watch mode
+   ```
+   Open http://localhost:3001: the System status panel should show the API and database as **UP**.
+   The web app uses port **3001** because 3000 is often taken (Grafana uses it on some of our machines). `WEB_URL` in `.env` must match it, or the browser blocks calls to the API (CORS).
+
+---
+
+## Everyday commands
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Run everything in watch mode |
+| `pnpm build` | Build every package and app |
+| `pnpm test` | Run all tests (Vitest) |
+| `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript across the repo |
+| `pnpm format` | Format with Prettier |
+| `pnpm db:migrate` | Create and apply a migration after editing `packages/db/prisma/schema.prisma` |
+| `pnpm db:generate` | Regenerate the Prisma client |
+| `pnpm db:studio` | Browse the dev database |
+| `pnpm --filter @esk/api test` | Run one package's tests |
+
+---
+
+## Conventions (short version; the plan has the rest)
+
+- **Never hardcode a barangay.** Everything comes from the workspace.
+- **Permissions** live in `packages/permissions`. API guards and the UI read the same map; the API is the authority.
+- **Every list endpoint** takes `?page=&limit=&search=&sort=&order=` (max 100) and answers `{ data, meta }`. Errors are `{ statusCode, message, errors? }`.
+- **Refusal messages** live in `packages/validation/src/messages.ts`, in plain words.
+- **Money** is `Decimal(14,2)`. Funds and expenses are never edited; mistakes are voided with a reason.
+- **Dates** are stored in UTC and checked in Asia/Manila time (`@esk/types` helpers). Never store a computed age.
+- **Design:** only the tokens in `apps/web/app/globals.css` (Tailwind's defaults are switched off). See `/tokens` in the running app.
+- **UI words** follow the glossary in PROJECT_PLAN.md §13 (e.g. "Audit Logs", "Financial Report", "Void").
+
+---
+
+## Deployment
+
+| Part | Where | Config |
+|---|---|---|
+| API | Render, Singapore | `render.yaml` (Blueprint). Set `DATABASE_URL`, `DIRECT_URL` (Neon **production** branch) and `WEB_URL` in the Render dashboard. Health check: `/api/v1/health` |
+| Web | Vercel | Root directory `apps/web`; build settings in `apps/web/vercel.json`. Set `NEXT_PUBLIC_API_URL` to the Render URL + `/api/v1` |
+| Database | Neon | `production` branch for Render, `dev` branch for local work |
+
+Render's free tier sleeps after 15 minutes; open the health URL a minute before a demo.
+
+---
+
+## Previous version
+
+The first version (React + Vite, Express + MongoDB) stays live until this rebuild is ready:
+- Web: https://e-sk-manage.vercel.app
+- API: https://e-sk-manage-api.onrender.com
+- Part 1 proposal document: https://cdn.fbsbx.com/v/t59.2708-21/670355429_2320820221745170_1028523136457569548_n.pdf/e-SK-Manage_Web2.docx.pdf?_nc_cat=111&ccb=1-7&_nc_sid=2b0e22&_nc_eui2=AeFfK4DV2yL_ZcJQc4u0sb7gSd4Sx03ZKmBJ3hLHTdkqYM-fTydrqQgO7jqvvK0y-jiO1wta2IxhMAQX0no7SHOK&_nc_ohc=LfKCavdYwEgQ7kNvwEpRbwR&_nc_oc=Ado8H3dAFv3zrpGrb03pepjk5c7eOqqyfMvX_5sjA7w6FoXlnmCBCB-TIGsPkwqCyZ3wMzYVO4ybRlWps9saEwh5&_nc_zt=7&_nc_ht=cdn.fbsbx.com&_nc_gid=Vf5ERIgz3xBMZcP1b2lFDQ&_nc_ss=7a32e&oh=03_Q7cD5AH5sf_tsOYWXwFwRR8bEBUtT2aTLl855Y6blVQqF4krLQ&oe=69E38C7C&dl=1

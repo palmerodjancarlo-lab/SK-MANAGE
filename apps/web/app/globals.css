@@ -1,0 +1,124 @@
+@import 'tailwindcss';
+
+/*
+ * e-SK Manage design tokens (DESIGN_BRIEF.md §3): paper and ink, one accent.
+ *
+ * Tailwind's default colours, radii and shadows are cleared on purpose, so
+ * screens can only use these tokens: no `blue-500`, no `rounded-2xl`, no soft
+ * card shadows. Add a token here (with a reason) rather than a raw value in a
+ * component.
+ */
+@theme {
+  /* ── Colour ─────────────────────────────────────────────────── */
+  --color-*: initial;
+
+  --color-paper: #f7f5f0; /* app background */
+  --color-surface: #ffffff; /* panels, tables */
+  --color-ink: #1b2330; /* primary text, primary buttons */
+  --color-ink-muted: #5b6472; /* secondary text */
+  --color-rule: #e2ded5; /* borders, table lines */
+  --color-rule-strong: #c9c3b6; /* input borders, subtotal rules */
+
+  --color-accent: #0038a8; /* key actions, active nav, links, focus (flag blue) */
+  --color-accent-strong: #002a80; /* accent hover/pressed */
+  --color-sun: #fcd116; /* rare highlight; a fill only, always with ink text */
+
+  --color-ok: #2e6b3a; /* approved, verified, confirmed */
+  --color-warn: #8a5a00; /* for review, due soon, near a limit */
+  --color-danger: #ce1126; /* only danger, returned, rejected, voided, over budget */
+
+  /* ── Type ───────────────────────────────────────────────────── */
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, 'Cascadia Mono', monospace;
+  --font-serif: var(--font-source-serif), Georgia, 'Times New Roman', serif;
+
+  /* Scale 12 / 14 / 16 / 20 / 24 / 32, line height 1.5 (headings tighter). */
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.35;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 2rem;
+  --text-2xl--line-height: 1.2;
+
+  /* ── Shape and depth ────────────────────────────────────────── */
+  --radius-*: initial;
+  --radius-stamp: 3px; /* stamp-style status tags */
+  --radius-control: 6px; /* inputs, buttons */
+  --radius-panel: 8px; /* panels, dialogs */
+  --radius-full: 9999px; /* status dots only */
+
+  /* Borders and whitespace separate content; shadows only on popovers and modals. */
+  --shadow-*: initial;
+  --shadow-popover: 0 12px 32px -12px rgb(27 35 48 / 0.28), 0 2px 6px -2px rgb(27 35 48 / 0.12);
+
+  /* ── Motion: 150–200ms ease-out, feedback only ──────────────── */
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  a {
+    color: var(--color-accent);
+    text-underline-offset: 3px;
+  }
+
+  /* Visible focus on every control (WCAG AA). */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-sun);
+    color: var(--color-ink);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Money, reference codes and every figure in a table: mono with tabular figures. */
+@utility figures {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings:
+    'tnum' 1,
+    'zero' 1;
+}

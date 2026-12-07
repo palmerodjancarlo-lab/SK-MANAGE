@@ -1,0 +1,31 @@
+import { APP_TIME_ZONE } from '@esk/types';
+
+const pesoNumber = new Intl.NumberFormat('en-PH', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/**
+ * Peso amount as the brief writes it: `₱ 152,400.00`, minus sign in front
+ * for negatives. Accepts numbers or the decimal strings Prisma sends.
+ */
+export function formatPeso(amount: number | string): string {
+  const value = typeof amount === 'string' ? Number(amount) : amount;
+  if (!Number.isFinite(value)) return '—';
+  const text = `₱ ${pesoNumber.format(Math.abs(value))}`;
+  return value < 0 ? `−${text}` : text;
+}
+
+const manilaDateTime = new Intl.DateTimeFormat('en-PH', {
+  timeZone: APP_TIME_ZONE,
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+/** Date and time in Manila, e.g. `Dec 7, 2026, 11:44 PM`. */
+export function formatManilaDateTime(instant: Date | string): string {
+  return manilaDateTime.format(typeof instant === 'string' ? new Date(instant) : instant);
+}

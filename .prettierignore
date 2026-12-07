@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+legacy-handoff/
+design-system/
+docs/
+.impeccable/
+.claude/
+**/dist/
+**/.next/
+**/coverage/
+**/src/generated/
+*.md
+.vscode/

@@ -1,0 +1,194 @@
+// e-SK Manage database schema (PROJECT_PLAN.md §6).
+//
+// Conventions:
+// - Every barangay-owned model has `barangayId` and an index that starts with it.
+// - Every model has createdAt / updatedAt / createdById / updatedById (log tables excepted).
+// - Archive, never delete: archivedAt / archivedById / archiveReason.
+// - Money is Decimal(14, 2). Dates are stored in UTC; date-only values use @db.Date.
+// - Never store a computed age.
+//
+// Phase 1 baseline: locations, barangays (workspaces), users, youth profiles, audit logs.
+// Each later phase adds the models it builds.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  runtime             = "nodejs"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ── Enums (kept in step with packages/types by a test) ─────────────
+
+enum Role {
+  SUPER_ADMIN
+  MUNICIPAL_ADMIN
+  WORKSPACE_ADMIN
+  SK_CHAIRPERSON
+  SK_SECRETARY
+  SK_TREASURER
+  SK_KAGAWAD
+  KK_MEMBER
+}
+
+enum Sex {
+  MALE
+  FEMALE
+}
+
+enum WorkspaceStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+// ── Locations (PSGC) ───────────────────────────────────────────────
+
+model Region {
+  id        String     @id @default(cuid())
+  psgcCode  String     @unique
+  name      String
+  provinces Province[]
+
+  @@map("regions")
+}
+
+model Province {
+  id             String         @id @default(cuid())
+  psgcCode       String         @unique
+  name           String
+  regionId       String
+  region         Region         @relation(fields: [regionId], references: [id])
+  municipalities Municipality[]
+
+  @@index([regionId])
+  @@map("provinces")
+}
+
+model Municipality {
+  id         String     @id @default(cuid())
+  psgcCode   String     @unique
+  name       String
+  isCity     Boolean    @default(false)
+  provinceId String
+  province   Province   @relation(fields: [provinceId], references: [id])
+  barangays  Barangay[]
+
+  @@index([provinceId])
+  @@map("municipalities")
+}
+
+/// A barangay from the PSGC list. It becomes a workspace once onboarded:
+/// then it has a slug and a workspace status.
+model Barangay {
+  id              String           @id @default(cuid())
+  psgcCode        String           @unique
+  name            String
+  municipalityId  String
+  municipality    Municipality     @relation(fields: [municipalityId], references: [id])
+  slug            String?          @unique
+  workspaceStatus WorkspaceStatus?
+  users           User[]
+  youth           YouthProfile[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([municipalityId, name])
+  @@index([workspaceStatus])
+  @@map("barangays")
+}
+
+// ── People ─────────────────────────────────────────────────────────
+
+model User {
+  id                String    @id @default(cuid())
+  /// Stored lower-case.
+  email             String    @unique
+  passwordHash      String
+  firstName         String
+  middleName        String?
+  lastName          String
+  suffix            String?
+  role              Role
+  /// Null only for SUPER_ADMIN and MUNICIPAL_ADMIN.
+  barangayId        String?
+  barangay          Barangay? @relation(fields: [barangayId], references: [id])
+  isActive          Boolean   @default(true)
+  emailVerifiedAt   DateTime?
+  failedLogins      Int       @default(0)
+  lockedUntil       DateTime?
+  /// Tokens issued before this are refused.
+  passwordChangedAt DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  createdById       String?
+  updatedById       String?
+  archivedAt        DateTime?
+  archivedById      String?
+  archiveReason     String?
+
+  @@index([barangayId, role])
+  @@map("users")
+}
+
+/// A Katipunan ng Kabataan member (ages 15–30). Phase 3 completes the profiling fields,
+/// Phase 3 adds the QR ID and Phase 6 the 1:1 link to a member account.
+model YouthProfile {
+  id                  String    @id @default(cuid())
+  barangayId          String
+  barangay            Barangay  @relation(fields: [barangayId], references: [id])
+  firstName           String
+  middleName          String?
+  lastName            String
+  suffix              String?
+  sex                 Sex
+  birthdate           DateTime  @db.Date
+  civilStatus         String
+  sitioPurok          String?
+  contactNumber       String?
+  educationLevel      String?
+  youthClassification String
+  employmentStatus    String?
+  isSkVoter           Boolean   @default(false)
+  /// Data Privacy Act of 2012: when consent to profiling was given.
+  consentGivenAt      DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  createdById         String?
+  updatedById         String?
+  archivedAt          DateTime?
+  archivedById        String?
+  archiveReason       String?
+
+  @@unique([barangayId, firstName, lastName, birthdate])
+  @@index([barangayId, lastName])
+  @@index([barangayId, youthClassification])
+  @@map("youth_profiles")
+}
+
+// ── Audit Logs ─────────────────────────────────────────────────────
+
+/// Read-only record of who did what (PROJECT_PLAN.md §5.17). Never updated or deleted.
+model AuditLog {
+  id         String   @id @default(cuid())
+  barangayId String?
+  actorId    String?
+  actorRole  Role?
+  action     String
+  entity     String
+  entityId   String?
+  before     Json?
+  after      Json?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([barangayId, createdAt])
+  @@index([entity, entityId])
+  @@index([actorId, createdAt])
+  @@map("audit_logs")
+}

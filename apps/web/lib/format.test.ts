@@ -1,0 +1,24 @@
+import { formatManilaDateTime, formatPeso } from './format';
+
+describe('formatPeso', () => {
+  it('writes pesos with a space, thousands separators and centavos', () => {
+    expect(formatPeso(152400)).toBe('₱ 152,400.00');
+    expect(formatPeso('47200.5')).toBe('₱ 47,200.50');
+    expect(formatPeso(0)).toBe('₱ 0.00');
+  });
+
+  it('puts the minus sign in front', () => {
+    expect(formatPeso(-1250)).toBe('−₱ 1,250.00');
+  });
+
+  it('shows a dash for something that is not a number', () => {
+    expect(formatPeso('abc')).toBe('—');
+  });
+});
+
+describe('formatManilaDateTime', () => {
+  it('shows Manila time, not UTC', () => {
+    // 15:44 UTC is 11:44 PM in Manila.
+    expect(formatManilaDateTime('2026-12-07T15:44:00Z')).toMatch(/Dec 7, 2026.*11:44\s?PM/);
+  });
+});

@@ -1,6 +1,8 @@
 import { createApiClient } from '@esk/api-client';
 
-/** The one API client of the web app. Components use hooks from @esk/api-client with it. */
-export const api = createApiClient({
-  baseUrl: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1',
-});
+/**
+ * The one API client of the web app. Components use hooks from @esk/api-client with it.
+ * Requests go to this origin and Next.js forwards them to the API (next.config.ts),
+ * so the refresh cookie is first-party.
+ */
+export const api = createApiClient({ baseUrl: '/api/v1' });

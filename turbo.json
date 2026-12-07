@@ -10,8 +10,12 @@
     "WEB_URL",
     "JWT_SECRET",
     "JWT_REFRESH_SECRET",
+    "TRUST_PROXY_HOPS",
+    "EMAIL_PROVIDER",
     "EMAIL_API_KEY",
     "EMAIL_FROM",
+    "EMAIL_FROM_NAME",
+    "SEED_DEV_PASSWORD",
     "STORAGE_URL",
     "STORAGE_KEY"
   ],
@@ -23,7 +27,7 @@
     },
     "build": {
       "dependsOn": ["^build", "generate"],
-      "env": ["NEXT_PUBLIC_*"],
+      "env": ["NEXT_PUBLIC_*", "API_PROXY_URL"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
     "dev": {

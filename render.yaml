@@ -32,3 +32,14 @@ services:
         generateValue: true
       - key: JWT_REFRESH_SECRET
         generateValue: true
+      # Vercel's rewrite, then Render's proxy.
+      - key: TRUST_PROXY_HOPS
+        value: '2'
+      - key: EMAIL_PROVIDER
+        value: brevo
+      - key: EMAIL_API_KEY # Brevo API key
+        sync: false
+      - key: EMAIL_FROM # the verified Brevo sender address
+        sync: false
+      - key: EMAIL_FROM_NAME
+        value: e-SK Manage

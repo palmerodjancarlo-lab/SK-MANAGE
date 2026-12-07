@@ -8,12 +8,14 @@ import {
 import { SkipThrottle } from '@nestjs/throttler';
 import type { ApiItem, HealthStatus } from '@esk/types';
 import { MESSAGES } from '@esk/validation';
+import { Public } from '../../common/auth/decorators.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 const DB_TIMEOUT_MS = 5_000;
 
 /** `GET /api/v1/health`: Render's health check (PROJECT_PLAN.md §10). Public. */
 @ApiTags('Health')
+@Public()
 @SkipThrottle()
 @Controller('health')
 export class HealthController {

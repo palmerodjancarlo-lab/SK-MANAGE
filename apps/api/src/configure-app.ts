@@ -1,6 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import type { Env } from './config/env.js';
 
@@ -11,10 +12,12 @@ export const DOCS_PATH = 'api/docs';
 export function configureApp(app: NestExpressApplication): void {
   const config = app.get<ConfigService<Env, true>>(ConfigService);
 
-  // Render and Vercel sit behind one proxy; needed for the real client IP in rate limits and logs.
-  app.set('trust proxy', 1);
+  // Proxies in front of the API (TRUST_PROXY_HOPS): needed for the real client IP
+  // in rate limits, sessions and Audit Logs.
+  app.set('trust proxy', config.get('TRUST_PROXY_HOPS', { infer: true }));
   app.setGlobalPrefix(API_PREFIX);
   app.use(helmet());
+  app.use(cookieParser());
   app.enableCors({
     origin: config.get('WEB_URL', { infer: true }),
     credentials: true,

@@ -473,14 +473,18 @@ New GitHub repo ([`SK-MANAGE`](https://github.com/palmerodjancarlo-lab/SK-MANAGE
 **Local development uses the Neon `dev` branch.** The developer's local `.env` (repo root, never committed) points `DATABASE_URL` and `DIRECT_URL` at the `dev` branch. Render's environment points them at the `production` branch. **Docker is optional and not required**: nothing in the repo depends on it. A local PostgreSQL also works if someone prefers it; only the connection strings change.
 - `DATABASE_URL`: the **pooled** connection string (host contains `-pooler`), used by the running API
 - `DIRECT_URL`: the **direct** connection string (no `-pooler`), used by Prisma migrations
-
-**Seed** (`pnpm db:seed`, safe to run again): imports the PSA PSGC workbook in `packages/db/seed/data/` (falls back to a Marinduque extract of it when the file is absent), then, outside production only, the sample Tawiran workspace and, if `SEED_DEV_PASSWORD` is set, one development sign-in per staff role. To load a newer PSGC publication, replace the workbook and run the seed again: rows are matched by PSGC code, so workspaces stay linked.
 - To start fresh, reset the `dev` branch from `production` in the Neon console; production data is never touched from a laptop
 - Tests that write data use the `dev` branch (or a separate Neon branch for CI), never `production`
 
+**Seed** (`pnpm db:seed`, safe to run again): imports the PSA PSGC workbook in `packages/db/seed/data/` (falls back to a Marinduque extract of it when the file is absent), then, outside production only, the sample Tawiran workspace and, if `SEED_DEV_PASSWORD` is set, one development sign-in per staff role. To load a newer PSGC publication, replace the workbook and run the seed again: rows are matched by PSGC code, so workspaces stay linked.
+
+**One origin for the browser.** The web app calls `/api/v1/*` on its own origin; Next.js rewrites those requests to the API (`API_PROXY_URL`). The refresh cookie is then first-party (`SameSite=Lax`, `Secure` in production), which Safari and other browsers that block third-party cookies require. On Render, `TRUST_PROXY_HOPS=2` (Vercel, then Render's proxy) so rate limits and Audit Logs see the client's IP.
+
 **Environment variables** (names only; keep `.env.example` in sync):
-- API: `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `WEB_URL`, `EMAIL_API_KEY`, `EMAIL_FROM`, `STORAGE_URL`, `STORAGE_KEY`, `PORT`, `NODE_ENV`
-- Web: `NEXT_PUBLIC_API_URL` (Render URL + `/api/v1`)
+- API: `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `WEB_URL`, `TRUST_PROXY_HOPS`, `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `STORAGE_URL`, `STORAGE_KEY`, `PORT`, `NODE_ENV`
+- Web: `API_PROXY_URL` (the Render URL, without `/api/v1`)
+- Seed (development only): `SEED_DEV_PASSWORD`
+- Email: Brevo with one verified sender address (no domain yet), behind the `EmailSender` interface (`apps/api/src/common/email`); switching to Resend later is one new class. Outside production, emails are printed to the API log instead of sent.
 
 Notes:
 - Render's free tier sleeps after 15 minutes of inactivity (~50s first load). Warm it up before demos. The scheduler (§5.11) needs the instance awake: use a paid instance or an external cron ping before relying on reminders.

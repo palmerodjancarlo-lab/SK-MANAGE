@@ -65,6 +65,9 @@ Shared packages are compiled to `dist/` and must be built before the apps; `turb
    - `DATABASE_URL`: connection string with **pooling on** (host contains `-pooler`)
    - `DIRECT_URL`: connection string with **pooling off** (used by migrations)
 
+   - `JWT_SECRET`, `JWT_REFRESH_SECRET`: two different random strings (`openssl rand -base64 48`). If left empty, the API makes up new ones at every start and everyone is signed out on each restart.
+   - Email: leave `EMAIL_PROVIDER=console`. Codes and invite links then appear in the API's terminal instead of being sent.
+
    `.env` is ignored by git. Never point a laptop at the `production` branch.
 
 4. **Database**
@@ -117,8 +120,8 @@ Shared packages are compiled to `dist/` and must be built before the apps; `turb
 
 | Part | Where | Config |
 |---|---|---|
-| API | Render, Singapore | `render.yaml` (Blueprint). Set `DATABASE_URL`, `DIRECT_URL` (Neon **production** branch) and `WEB_URL` in the Render dashboard. Health check: `/api/v1/health` |
-| Web | Vercel | Root directory `apps/web`; build settings in `apps/web/vercel.json`. Set `NEXT_PUBLIC_API_URL` to the Render URL + `/api/v1` |
+| API | Render, Singapore | `render.yaml` (Blueprint). Set `DATABASE_URL`, `DIRECT_URL` (Neon **production** branch), `WEB_URL`, `EMAIL_API_KEY` and `EMAIL_FROM` (Brevo) in the Render dashboard. Health check: `/api/v1/health` |
+| Web | Vercel | Root directory `apps/web`; build settings in `apps/web/vercel.json`. Set `API_PROXY_URL` to the Render URL (no `/api/v1`): the browser calls `/api/v1` on the web origin and Next.js forwards it |
 | Database | Neon | `production` branch for Render, `dev` branch for local work |
 
 Render's free tier sleeps after 15 minutes; open the health URL a minute before a demo.

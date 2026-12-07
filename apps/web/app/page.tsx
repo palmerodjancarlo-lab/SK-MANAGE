@@ -2,10 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ApiStatus } from '@/components/system/api-status';
 
-const API_DOCS_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1').replace(
-  /\/api\/v1\/?$/,
-  '/api/docs',
-);
+const API_DOCS_URL = '/api/docs';
 
 /**
  * Phase 1 placeholder. Sign-in replaces this page in Phase 2; the installed app

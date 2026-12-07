@@ -172,7 +172,11 @@ describe('Phase 2 workspace flows (real database)', () => {
       .set(as('chair'))
       .send({ areaLabel: 'Purok' })
       .expect(200);
-    expect(settings.body.data.settings.areaLabel).toBe('Purok');
+    expect(settings.body.data.settings).toMatchObject({
+      areaLabel: 'Purok',
+      capitalOutlayMinimum: '50000.00',
+      psLimitPercent: '25.00',
+    });
 
     const money = await http()
       .patch('/api/v1/workspace/settings/budget')

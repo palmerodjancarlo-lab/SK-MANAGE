@@ -51,6 +51,14 @@ export const phMobileSchema = z
   .transform((value) => value.replace(/[\s-]/g, '').replace(/^\+?63(?=9)/, '0'))
   .pipe(z.string().regex(/^09\d{9}$/, MESSAGES.fields.phoneInvalid));
 
+/** A blank form field ('' or spaces) counts as not given: `empty` instead. */
+export function blankAs<T extends z.ZodType>(schema: T, empty: null | undefined) {
+  return z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? empty : value),
+    schema,
+  );
+}
+
 export const loginSchema = z.object({ email: emailSchema, password: currentPassword });
 export type LoginInput = z.infer<typeof loginSchema>;
 
@@ -87,7 +95,7 @@ export const acceptInviteSchema = z.object({
     .max(10, MESSAGES.fields.nameTooLong)
     .optional()
     .transform((value) => value || undefined),
-  contactNumber: phMobileSchema.optional(),
+  contactNumber: blankAs(phMobileSchema.optional(), undefined),
   password: newPasswordSchema,
 });
 export type AcceptInviteInput = z.infer<typeof acceptInviteSchema>;

@@ -48,6 +48,10 @@
       "dependsOn": ["^build", "generate"],
       "outputs": ["coverage/**"]
     },
+    "@esk/web#test": {
+      "dependsOn": ["^build", "build"],
+      "outputs": ["coverage/**"]
+    },
     "test:int": {
       "dependsOn": ["^build", "generate"],
       "cache": false

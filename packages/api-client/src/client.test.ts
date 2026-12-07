@@ -42,4 +42,48 @@ describe('createApiClient', () => {
     });
     await expect(client.request('/health')).rejects.toMatchObject({ statusCode: 0 });
   });
+
+  it('sends the access token, refreshes once on 401 and retries', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(401, { statusCode: 401, message: 'Please sign in.' }))
+      .mockResolvedValueOnce(jsonResponse(200, { data: { id: 'u1' } }));
+    const refresh = vi.fn().mockResolvedValue('new-token');
+    const client = createApiClient({
+      baseUrl: '/api/v1',
+      fetch: fetchMock,
+      getAccessToken: () => 'old-token',
+      refreshAccessToken: refresh,
+    });
+
+    await expect(client.request('/auth/me')).resolves.toEqual({ data: { id: 'u1' } });
+    const auth = (call: number) =>
+      new Headers((fetchMock.mock.calls[call] as [string, RequestInit])[1].headers).get(
+        'Authorization',
+      );
+    expect(auth(0)).toBe('Bearer old-token');
+    expect(auth(1)).toBe('Bearer new-token');
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not refresh for sign-in endpoints or when no new token comes', async () => {
+    const refused = () => jsonResponse(401, { statusCode: 401, message: 'Wrong password.' });
+    const fetchMock = vi.fn().mockImplementation(async () => refused());
+    const refresh = vi.fn().mockResolvedValue(null);
+    const client = createApiClient({
+      baseUrl: '/api/v1',
+      fetch: fetchMock,
+      refreshAccessToken: refresh,
+    });
+
+    await expect(
+      client.request('/auth/login', { method: 'POST', body: '{}' }),
+    ).rejects.toMatchObject({
+      statusCode: 401,
+    });
+    expect(refresh).not.toHaveBeenCalled();
+    await expect(client.request('/workspace/users')).rejects.toMatchObject({ statusCode: 401 });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

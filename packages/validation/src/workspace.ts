@@ -7,7 +7,7 @@ import {
   WORKSPACE_ROLES,
 } from '@esk/types';
 import { z } from 'zod';
-import { emailSchema, personNameSchema, phMobileSchema } from './auth.js';
+import { emailSchema, personNameSchema, phMobileSchema, blankAs } from './auth.js';
 import { MESSAGES } from './messages.js';
 import { listQuerySchema } from './pagination.js';
 
@@ -225,7 +225,7 @@ export const updateUserSchema = z
     middleName: optionalName,
     lastName: personNameSchema,
     suffix,
-    contactNumber: phMobileSchema.nullable(),
+    contactNumber: blankAs(phMobileSchema.nullable(), null),
     role: z.enum(WORKSPACE_ROLES),
   })
   .partial();

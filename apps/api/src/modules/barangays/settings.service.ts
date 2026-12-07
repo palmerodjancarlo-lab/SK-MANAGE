@@ -3,7 +3,7 @@ import type { BudgetSettingsInput, WorkspaceSettingsInput } from '@esk/validatio
 import { MESSAGES } from '@esk/validation';
 import type { AuthUser } from '../../common/auth/auth-user.js';
 import { AuditService } from '../../common/audit/audit.service.js';
-import { money, plainValue } from '../../common/http/money.js';
+import { plainValue } from '../../common/http/money.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 export const sealUrl = (fileId: string) => `/api/v1/files/${fileId}`;
@@ -46,7 +46,10 @@ export class SettingsService {
         province: municipality.province?.name ?? null,
         region: municipality.region.name,
       },
-      settings: { ...settings, skFundAmount: money(settings.skFundAmount) },
+      // Money and percentages as 2-decimal strings ("250000.50", "25.00").
+      settings: Object.fromEntries(
+        Object.entries(settings).map(([key, value]) => [key, plainValue(value)]),
+      ) as Record<keyof typeof settings, unknown>,
       seals: seals.map((s) => ({ ...s, url: sealUrl(s.fileId) })),
     };
   }

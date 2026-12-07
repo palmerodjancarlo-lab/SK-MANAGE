@@ -66,3 +66,22 @@ describe('acceptInviteSchema', () => {
     expect(parsed).toMatchObject({ firstName: 'Juan', middleName: undefined, suffix: undefined });
   });
 });
+
+describe('blank optional mobile numbers', () => {
+  it('count as not given instead of failing', async () => {
+    const { acceptInviteSchema, updateProfileSchema } = await import('./index.js');
+    const invite = acceptInviteSchema.parse({
+      token: 'x'.repeat(40),
+      firstName: 'Ana',
+      lastName: 'Cruz',
+      contactNumber: '  ',
+      password: 'a long enough password',
+    });
+    expect(invite.contactNumber).toBeUndefined();
+    expect(updateProfileSchema.parse({ contactNumber: '' }).contactNumber).toBeNull();
+    expect(updateProfileSchema.parse({ contactNumber: '0917 123 4567' }).contactNumber).toBe(
+      '09171234567',
+    );
+    expect(updateProfileSchema.safeParse({ contactNumber: '12345' }).success).toBe(false);
+  });
+});

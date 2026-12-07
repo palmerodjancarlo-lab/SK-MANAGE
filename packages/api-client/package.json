@@ -21,7 +21,8 @@
     "test": "vitest run --pool=threads"
   },
   "dependencies": {
-    "@esk/types": "workspace:*"
+    "@esk/types": "workspace:*",
+    "@esk/validation": "workspace:*"
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5.0.0",

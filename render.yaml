@@ -32,7 +32,11 @@ services:
         generateValue: true
       - key: JWT_REFRESH_SECRET
         generateValue: true
-      # Vercel's rewrite, then Render's proxy.
+      # Same value as PROXY_SHARED_SECRET on Vercel: the API refuses requests that did not
+      # come through the web app (except the health check).
+      - key: PROXY_SHARED_SECRET
+        sync: false
+      # Vercel's proxy, then Render's.
       - key: TRUST_PROXY_HOPS
         value: '2'
       - key: EMAIL_PROVIDER

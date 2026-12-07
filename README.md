@@ -66,6 +66,7 @@ Shared packages are compiled to `dist/` and must be built before the apps; `turb
    - `DIRECT_URL`: connection string with **pooling off** (used by migrations)
 
    - `JWT_SECRET`, `JWT_REFRESH_SECRET`: two different random strings (`openssl rand -base64 48`). If left empty, the API makes up new ones at every start and everyone is signed out on each restart.
+   - `PROXY_SHARED_SECRET`: leave empty locally (the API then accepts direct requests and says so at start-up), or set it to test the production setup; the web app reads it from the same `.env`.
    - Email: leave `EMAIL_PROVIDER=console`. Codes and invite links then appear in the API's terminal instead of being sent.
 
    `.env` is ignored by git. Never point a laptop at the `production` branch.
@@ -133,8 +134,8 @@ Then `pnpm test:int` whenever you want. The reset also refuses `TEST_DATABASE_UR
 
 | Part | Where | Config |
 |---|---|---|
-| API | Render, Singapore | `render.yaml` (Blueprint). Set `DATABASE_URL`, `DIRECT_URL` (Neon **production** branch), `WEB_URL`, `EMAIL_API_KEY` and `EMAIL_FROM` (Brevo) in the Render dashboard. Health check: `/api/v1/health` |
-| Web | Vercel | Root directory `apps/web`; build settings in `apps/web/vercel.json`. Set `API_PROXY_URL` to the Render URL (no `/api/v1`): the browser calls `/api/v1` on the web origin and Next.js forwards it |
+| API | Render, Singapore | `render.yaml` (Blueprint). Set `DATABASE_URL`, `DIRECT_URL` (Neon **production** branch), `WEB_URL`, `PROXY_SHARED_SECRET`, `EMAIL_API_KEY` and `EMAIL_FROM` (Brevo) in the Render dashboard. Health check: `/api/v1/health` |
+| Web | Vercel | Root directory `apps/web`; build settings in `apps/web/vercel.json`. Set `API_PROXY_URL` to the Render URL (no `/api/v1`) and `PROXY_SHARED_SECRET` to the same value as on Render: the browser calls `/api/v1` on the web origin, `apps/web/proxy.ts` forwards it with the secret, and the API refuses anything without it (except `/api/v1/health`) |
 | Database | Neon | `production` branch for Render, `dev` branch for local work |
 
 Render's free tier sleeps after 15 minutes; open the health URL a minute before a demo.

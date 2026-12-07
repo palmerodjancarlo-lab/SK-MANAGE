@@ -1,20 +1,25 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
 import type { NextConfig } from 'next';
 
 /**
- * The API, reached through this app's origin: the browser calls /api/v1/* here and
- * Next.js forwards it, so the refresh cookie is first-party (PROJECT_PLAN.md §10).
- * Set API_PROXY_URL on Vercel to the Render URL.
+ * Local development keeps one `.env`, at the repo root (PROJECT_PLAN.md §10). The web
+ * app needs only these two from it, for proxy.ts; anything already set wins. On Vercel
+ * they come from the project settings.
  */
-const apiOrigin = (process.env.API_PROXY_URL ?? 'http://localhost:4000').replace(/\/+$/, '');
+const ROOT_ENV_KEYS = ['API_PROXY_URL', 'PROXY_SHARED_SECRET'] as const;
+const rootEnvFile = fileURLToPath(new URL('../../.env', import.meta.url));
+if (process.env.NODE_ENV !== 'production' && existsSync(rootEnvFile)) {
+  const rootEnv = parseEnv(readFileSync(rootEnvFile, 'utf8'));
+  for (const key of ROOT_ENV_KEYS) {
+    const value = rootEnv[key];
+    if (value && !process.env[key]) process.env[key] = value;
+  }
+}
 
+/** The API is forwarded by proxy.ts (with the shared secret), not by rewrites here. */
 const nextConfig: NextConfig = {
-  async rewrites() {
-    return [
-      { source: '/api/v1/:path*', destination: `${apiOrigin}/api/v1/:path*` },
-      { source: '/api/docs', destination: `${apiOrigin}/api/docs` },
-      { source: '/api/docs/:path*', destination: `${apiOrigin}/api/docs/:path*` },
-    ];
-  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

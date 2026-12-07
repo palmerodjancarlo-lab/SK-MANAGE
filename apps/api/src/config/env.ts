@@ -27,6 +27,12 @@ export const envSchema = z
       ),
     /** Proxies in front of the API (Render = 1; Vercel rewrite + Render = 2). For client IPs. */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
+    /**
+     * Shared with the web app, which adds it to every request it forwards
+     * (x-esk-proxy-secret). When set, the API refuses requests without it, except
+     * /api/v1/health. Required in production; unset locally means not checked.
+     */
+    PROXY_SHARED_SECRET: z.string().min(32).optional(),
     /** Signs access tokens. Required in production; a random one is used per run otherwise. */
     JWT_SECRET: z.string().min(32).optional(),
     /** Keys the hashes of refresh tokens, one-time codes and invite links. Same rule. */
@@ -39,7 +45,7 @@ export const envSchema = z
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production') {
-      for (const key of ['JWT_SECRET', 'JWT_REFRESH_SECRET'] as const) {
+      for (const key of ['JWT_SECRET', 'JWT_REFRESH_SECRET', 'PROXY_SHARED_SECRET'] as const) {
         if (!env[key])
           ctx.addIssue({ code: 'custom', path: [key], message: 'is required in production' });
       }

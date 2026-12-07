@@ -8,12 +8,25 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('.', import.meta.url)) },
   },
   test: {
-    environment: 'jsdom',
+    globals: true,
+    exclude: ['node_modules/**', '.next/**'],
     // Forked workers fail to start on Windows when the whole pipeline runs at once.
     pool: 'threads',
-    globals: true,
-    setupFiles: ['./vitest.setup.ts'],
-    include: ['**/*.test.{ts,tsx}'],
-    exclude: ['node_modules/**', '.next/**'],
+    projects: [
+      // Components need a DOM; starting jsdom is slow, so only .tsx tests get it.
+      {
+        extends: true,
+        test: {
+          name: 'components',
+          include: ['**/*.test.tsx'],
+          environment: 'jsdom',
+          setupFiles: ['./vitest.setup.ts'],
+        },
+      },
+      {
+        extends: true,
+        test: { name: 'logic', include: ['**/*.test.ts'], environment: 'node' },
+      },
+    ],
   },
 });

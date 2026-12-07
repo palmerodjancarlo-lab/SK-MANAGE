@@ -38,6 +38,8 @@ export default defineConfig({
       DATABASE_URL: testDatabaseUrl,
       TEST_DATABASE_URL: testDatabaseUrl,
       WEB_URL: 'http://localhost:3001',
+      // Empty wins over .env and means "not set": requests need no proxy header.
+      PROXY_SHARED_SECRET: '',
       EMAIL_PROVIDER: 'console',
     },
   },

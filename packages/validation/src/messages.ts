@@ -15,6 +15,8 @@ export const MESSAGES = {
     rateLimited: 'Too many attempts. Please wait a few minutes and try again.',
     serverError: 'Something went wrong on our side. Please try again.',
     databaseDown: 'The database is not reachable right now.',
+    directAccess:
+      'Open e-SK Manage through its website. This address does not accept requests on its own.',
   },
   auth: {
     signInFailed: 'The email or password is wrong.',

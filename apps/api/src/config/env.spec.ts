@@ -54,7 +54,13 @@ describe('validateEnv', () => {
       }
       return '';
     })();
-    for (const key of ['JWT_SECRET', 'JWT_REFRESH_SECRET', 'EMAIL_API_KEY', 'EMAIL_FROM']) {
+    for (const key of [
+      'JWT_SECRET',
+      'JWT_REFRESH_SECRET',
+      'PROXY_SHARED_SECRET',
+      'EMAIL_API_KEY',
+      'EMAIL_FROM',
+    ]) {
       expect(error).toContain(key);
     }
   });

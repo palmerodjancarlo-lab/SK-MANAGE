@@ -17,6 +17,8 @@ export default defineConfig({
       NODE_ENV: 'test',
       DATABASE_URL: 'postgresql://test:test@localhost:5432/test',
       WEB_URL: 'http://localhost:3001',
+      // Empty wins over .env and means "not set": requests need no proxy header.
+      PROXY_SHARED_SECRET: '',
     },
   },
 });

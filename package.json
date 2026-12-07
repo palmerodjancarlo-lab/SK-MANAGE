@@ -19,7 +19,9 @@
     "db:migrate": "pnpm --filter @esk/db run migrate:dev",
     "db:deploy": "pnpm --filter @esk/db run migrate:deploy",
     "db:studio": "pnpm --filter @esk/db run studio",
-    "db:seed": "pnpm --filter @esk/db run seed"
+    "db:seed": "pnpm --filter @esk/db run seed",
+    "db:test-reset": "pnpm --filter @esk/db run test-db:reset",
+    "test:int": "turbo run test:int"
   },
   "devDependencies": {
     "@esk/config": "workspace:*",

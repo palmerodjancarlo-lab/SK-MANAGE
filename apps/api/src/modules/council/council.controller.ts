@@ -50,15 +50,14 @@ export class CouncilController {
 
   @Permission('council.manage')
   @Patch('council/terms/:id')
-  @HttpCode(HttpStatus.NO_CONTENT)
   async updateTerm(
     @CurrentUser() actor: AuthUser,
     @WorkspaceId() barangayId: string,
     @Param('id') id: string,
     @Body(new ZodValidationPipe(updateCouncilTermSchema))
     body: z.output<typeof updateCouncilTermSchema>,
-  ): Promise<void> {
-    await this.council.updateTerm(actor, barangayId, id, body);
+  ) {
+    return { data: await this.council.updateTerm(actor, barangayId, id, body) };
   }
 
   @Permission('council.manage')

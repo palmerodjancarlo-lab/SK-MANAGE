@@ -64,6 +64,20 @@ const UNIQUE: Record<string, string[][]> = {
   workspaceSettings: [['barangayId']],
 };
 
+/** Decimal(14,2) columns: stored as Prisma.Decimal, as the real client returns them. */
+const DECIMALS: Record<string, string[]> = {
+  workspaceSettings: ['skFundAmount'],
+};
+
+function toDecimals(model: string, row: Row): Row {
+  for (const key of DECIMALS[model] ?? []) {
+    const value = row[key];
+    if (value != null && !Prisma.Decimal.isDecimal(value))
+      row[key] = new Prisma.Decimal(value as string | number);
+  }
+  return row;
+}
+
 const DEFAULTS: Record<string, () => Row> = {
   user: () => ({
     middleName: null,
@@ -271,13 +285,13 @@ export class FakePrisma {
 
   private build(model: string, data: Row): Row {
     const now = new Date();
-    return {
+    return toDecimals(model, {
       id: randomUUID(),
       createdAt: now,
       updatedAt: now,
       ...(DEFAULTS[model]?.() ?? {}),
       ...data,
-    };
+    });
   }
 
   private checkUnique(model: string, row: Row, ignore?: Row): void {
@@ -372,7 +386,7 @@ export class FakePrisma {
         } else next[key] = value;
       }
       next.updatedAt = new Date();
-      return next;
+      return toDecimals(name, next);
     };
     const write = (row: Row, data: Row) => {
       const changes = apply(row, data);

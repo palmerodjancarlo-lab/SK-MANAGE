@@ -3,6 +3,7 @@ import type { BudgetSettingsInput, WorkspaceSettingsInput } from '@esk/validatio
 import { MESSAGES } from '@esk/validation';
 import type { AuthUser } from '../../common/auth/auth-user.js';
 import { AuditService } from '../../common/audit/audit.service.js';
+import { money, plainValue } from '../../common/http/money.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 export const sealUrl = (fileId: string) => `/api/v1/files/${fileId}`;
@@ -45,7 +46,7 @@ export class SettingsService {
         province: municipality.province?.name ?? null,
         region: municipality.region.name,
       },
-      settings,
+      settings: { ...settings, skFundAmount: money(settings.skFundAmount) },
       seals: seals.map((s) => ({ ...s, url: sealUrl(s.fileId) })),
     };
   }
@@ -71,8 +72,8 @@ export class SettingsService {
           entityId: before.id,
           barangayId,
           actor,
-          before: Object.fromEntries(keys.map((k) => [k, before[k]])),
-          after: Object.fromEntries(keys.map((k) => [k, after[k]])),
+          before: Object.fromEntries(keys.map((k) => [k, plainValue(before[k])])),
+          after: Object.fromEntries(keys.map((k) => [k, plainValue(after[k])])),
         },
         tx,
       );

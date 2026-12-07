@@ -84,9 +84,10 @@ export class CouncilService {
     private readonly sessions: SessionService,
   ) {}
 
-  async terms(barangayId: string) {
+  /** Terms with their officials, newest first; dates as YYYY-MM-DD. With `id`, that term only. */
+  async terms(barangayId: string, id?: string) {
     const terms = await this.prisma.councilTerm.findMany({
-      where: { barangayId },
+      where: { barangayId, ...(id ? { id } : {}) },
       select: {
         id: true,
         label: true,
@@ -132,7 +133,7 @@ export class CouncilService {
         throw new BadRequestException(MESSAGES.council.startsBeforeActive);
       }
     }
-    return this.prisma.$transaction(async (tx) => {
+    const created = await this.prisma.$transaction(async (tx) => {
       const term = await tx.councilTerm.create({
         data: {
           barangayId,
@@ -158,6 +159,13 @@ export class CouncilService {
       );
       return term;
     });
+    return this.termView(barangayId, created.id);
+  }
+
+  private async termView(barangayId: string, id: string) {
+    const [term] = await this.terms(barangayId, id);
+    if (!term) throw new NotFoundException(MESSAGES.common.notFound);
+    return term;
   }
 
   async updateTerm(
@@ -198,6 +206,7 @@ export class CouncilService {
         tx,
       );
     });
+    return this.termView(barangayId, id);
   }
 
   async addOfficial(

@@ -100,6 +100,19 @@ Shared packages are compiled to `dist/` and must be built before the apps; `turb
 | `pnpm db:generate` | Regenerate the Prisma client |
 | `pnpm db:studio` | Browse the dev database |
 | `pnpm --filter @esk/api test` | Run one package's tests |
+| `pnpm test:int` | Integration tests against the Neon `test` branch (empties it first) |
+
+### Integration tests (real database)
+
+`pnpm test` uses an in-memory stand-in for the database. `pnpm test:int` runs the main flows (onboarding → approval → invite → settings → lists → council handover → accounts → Audit Logs) against a real PostgreSQL database: a separate Neon branch called `test`. **Each run empties that database**, so it must never be dev or production.
+
+One-time setup:
+1. Neon console → your project → **Branches** → **New branch**. Name it `test`; any parent works (its data is wiped).
+2. Select the `test` branch → **Connect** → turn **Connection pooling off** → copy the connection string.
+3. Add it to `.env`: `TEST_DATABASE_URL="postgresql://..."`.
+4. Run `pnpm db:test-reset --init` once. The reset refuses a database that has tables but was never marked as the test database (it might be dev or production pasted by mistake); `--init` marks it.
+
+Then `pnpm test:int` whenever you want. The reset also refuses `TEST_DATABASE_URL` if it points at the same database as `DATABASE_URL` or `DIRECT_URL`.
 
 ---
 

@@ -26,7 +26,7 @@ export interface TestApp {
   close: () => Promise<void>;
 }
 
-function agentFor(app: NestExpressApplication, ip: string) {
+export function agentFor(app: NestExpressApplication, ip: string) {
   const server = app.getHttpServer();
   const wrap = (method: 'get' | 'post' | 'patch' | 'put' | 'delete') => (url: string) =>
     request(server)[method](url).set('X-Forwarded-For', ip);

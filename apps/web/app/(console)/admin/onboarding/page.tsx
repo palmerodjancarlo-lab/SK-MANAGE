@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
-import { ComingSoon } from '@/components/shell/coming-soon';
+import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/shell/require';
+import { RequestList } from './request-list';
 
 export const metadata: Metadata = { title: 'Requests' };
 
 export default function Page() {
   return (
-    <ComingSoon
-      title="Requests"
-      description="Requests from SKs to open a workspace: check the proof, then approve or reject."
-    />
+    <Suspense fallback={<PageSkeleton />}>
+      <RequestList />
+    </Suspense>
   );
 }

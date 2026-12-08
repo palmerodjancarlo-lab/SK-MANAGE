@@ -37,14 +37,27 @@ export class AuditLogsService {
       }),
       this.prisma.auditLog.count({ where }),
     ]);
-    const actorIds = [...new Set(rows.map((r) => r.actorId).filter((v): v is string => !!v))];
-    const actors = await this.prisma.user.findMany({
-      where: { id: { in: actorIds } },
-      select: { id: true, firstName: true, lastName: true, email: true },
-    });
-    const byId = new Map(actors.map((a) => [a.id, a]));
+    const ids = (pick: (row: (typeof rows)[number]) => string | null) => [
+      ...new Set(rows.map(pick).filter((v): v is string => !!v)),
+    ];
+    const [actors, barangays] = await Promise.all([
+      this.prisma.user.findMany({
+        where: { id: { in: ids((r) => r.actorId) } },
+        select: { id: true, firstName: true, lastName: true, email: true },
+      }),
+      this.prisma.barangay.findMany({
+        where: { id: { in: ids((r) => r.barangayId) } },
+        select: { id: true, name: true, municipality: { select: { name: true } } },
+      }),
+    ]);
+    const actorById = new Map(actors.map((a) => [a.id, a]));
+    const barangayById = new Map(barangays.map((b) => [b.id, b]));
     return listResponse(
-      rows.map((row) => ({ ...row, actor: row.actorId ? (byId.get(row.actorId) ?? null) : null })),
+      rows.map((row) => ({
+        ...row,
+        actor: row.actorId ? (actorById.get(row.actorId) ?? null) : null,
+        barangay: row.barangayId ? (barangayById.get(row.barangayId) ?? null) : null,
+      })),
       total,
       query,
     );

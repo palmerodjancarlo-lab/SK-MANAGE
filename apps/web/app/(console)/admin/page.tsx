@@ -1,13 +1,8 @@
-'use client';
+import type { Metadata } from 'next';
+import { AdminHome } from './admin-home';
 
-import { Require } from '@/components/shell/require';
-import { PageHeader } from '@/components/ui/page-header';
+export const metadata: Metadata = { title: 'Home' };
 
-/** Home for super and municipal administrators. */
-export default function AdminHomePage() {
-  return (
-    <Require permission="workspaces.read">
-      {(user) => <PageHeader title={`Good day, ${user.firstName}`} />}
-    </Require>
-  );
+export default function Page() {
+  return <AdminHome />;
 }

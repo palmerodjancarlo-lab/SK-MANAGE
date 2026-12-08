@@ -28,7 +28,10 @@ export interface ApiClientOptions {
 }
 
 export interface ApiClient {
+  /** A JSON request; resolves to the parsed body. */
   request<T>(path: string, init?: RequestInit): Promise<T>;
+  /** A file that needs the access token (e.g. an onboarding proof); resolves to its bytes. */
+  blob(path: string): Promise<Blob>;
 }
 
 /** Sign-in endpoints answer 401 for wrong details; refreshing would not help. */
@@ -51,9 +54,14 @@ export function createApiClient({
 }: ApiClientOptions): ApiClient {
   const base = baseUrl.replace(/\/+$/, '');
 
-  async function send(path: string, init: RequestInit, token: string | null): Promise<Response> {
+  async function send(
+    path: string,
+    init: RequestInit,
+    token: string | null,
+    accept: string,
+  ): Promise<Response> {
     const headers = new Headers(init.headers);
-    headers.set('Accept', 'application/json');
+    headers.set('Accept', accept);
     if (init.body !== undefined && !(init.body instanceof FormData)) {
       headers.set('Content-Type', 'application/json');
     }
@@ -73,31 +81,46 @@ export function createApiClient({
     }
   }
 
+  /** Sends once; after a 401, refreshes the access token and sends once more. */
+  async function execute(rawPath: string, init: RequestInit, accept: string): Promise<Response> {
+    const path = rawPath.startsWith('/') ? rawPath : `/${rawPath}`;
+    let response = await send(path, init, getAccessToken?.() ?? null, accept);
+    if (response.status === 401 && refreshAccessToken && !NO_REFRESH.test(path)) {
+      const token = await refreshAccessToken();
+      if (token) response = await send(path, init, token, accept);
+    }
+    return response;
+  }
+
+  async function readJson(response: Response): Promise<unknown> {
+    const text = await response.text();
+    try {
+      return text ? JSON.parse(text) : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  function failure(response: Response, body: unknown): ApiError {
+    return new ApiError(
+      isErrorBody(body)
+        ? body
+        : { statusCode: response.status, message: response.statusText || 'Request failed.' },
+    );
+  }
+
   return {
-    async request<T>(rawPath: string, init: RequestInit = {}): Promise<T> {
-      const path = rawPath.startsWith('/') ? rawPath : `/${rawPath}`;
-      let response = await send(path, init, getAccessToken?.() ?? null);
-      if (response.status === 401 && refreshAccessToken && !NO_REFRESH.test(path)) {
-        const token = await refreshAccessToken();
-        if (token) response = await send(path, init, token);
-      }
-
-      const text = await response.text();
-      let body: unknown;
-      try {
-        body = text ? JSON.parse(text) : undefined;
-      } catch {
-        body = undefined;
-      }
-
-      if (!response.ok) {
-        throw new ApiError(
-          isErrorBody(body)
-            ? body
-            : { statusCode: response.status, message: response.statusText || 'Request failed.' },
-        );
-      }
+    async request<T>(path: string, init: RequestInit = {}): Promise<T> {
+      const response = await execute(path, init, 'application/json');
+      const body = await readJson(response);
+      if (!response.ok) throw failure(response, body);
       return body as T;
+    },
+
+    async blob(path: string): Promise<Blob> {
+      const response = await execute(path, {}, '*/*');
+      if (!response.ok) throw failure(response, await readJson(response));
+      return response.blob();
     },
   };
 }

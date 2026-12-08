@@ -868,6 +868,7 @@ describe('Workspaces', () => {
         before: { areaLabel: 'Sitio' },
         after: { areaLabel: 'Purok' },
         actor: { id: a.users.chair.id },
+        barangay: { id: a.barangay.id, name: a.barangay.name },
       });
       await t
         .http()

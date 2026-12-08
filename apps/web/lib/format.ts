@@ -42,3 +42,25 @@ const manilaLongDate = new Intl.DateTimeFormat('en-PH', {
 export function formatManilaLongDate(instant: Date | string): string {
   return manilaLongDate.format(typeof instant === 'string' ? new Date(instant) : instant);
 }
+
+const manilaDate = new Intl.DateTimeFormat('en-PH', {
+  timeZone: APP_TIME_ZONE,
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+});
+
+/** The day in Manila, short: `Dec 8, 2026`. */
+export function formatManilaDate(instant: Date | string): string {
+  return manilaDate.format(typeof instant === 'string' ? new Date(instant) : instant);
+}
+
+/** "Barangay Tawiran, Santa Cruz, Marinduque" from the API's nested place. */
+export function placeName(b: {
+  name: string;
+  municipality: { name: string; province?: { name: string } | null };
+}): string {
+  return [`Barangay ${b.name}`, b.municipality.name, b.municipality.province?.name]
+    .filter(Boolean)
+    .join(', ');
+}

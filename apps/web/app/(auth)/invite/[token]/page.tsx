@@ -54,7 +54,7 @@ function AcceptForm({
   });
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-5">
+    <form method="post" onSubmit={submit} noValidate className="space-y-5">
       {problem && <Notice tone="danger">{problem}</Notice>}
       <Field label="Email" hint="Your sign-in. It cannot be changed here.">
         <Input value={email} readOnly disabled />

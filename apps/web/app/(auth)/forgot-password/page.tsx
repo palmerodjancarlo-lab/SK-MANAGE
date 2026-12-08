@@ -28,7 +28,7 @@ function RequestCode({ onSent }: { onSent: (email: string) => void }) {
   });
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-5">
+    <form method="post" onSubmit={submit} noValidate className="space-y-5">
       {problem && <Notice tone="danger">{problem}</Notice>}
       <Field label="Email" hint="The email you sign in with." error={errors.email?.message}>
         <Input type="email" autoComplete="email" inputMode="email" {...form.register('email')} />
@@ -59,7 +59,7 @@ function ResetWithCode({ email, onRestart }: { email: string; onRestart: () => v
   });
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-5">
+    <form method="post" onSubmit={submit} noValidate className="space-y-5">
       <Notice tone="info">
         If <strong>{email}</strong> has an account, a 6-digit code is on its way. It works for 15
         minutes. Check the spam folder too.

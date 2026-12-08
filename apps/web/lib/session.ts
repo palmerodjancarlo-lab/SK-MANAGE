@@ -1,6 +1,6 @@
 'use client';
 
-import { authApi, createApiClient } from '@esk/api-client';
+import { ApiError, authApi, createApiClient } from '@esk/api-client';
 import type { Me, Role, Session } from '@esk/types';
 import { useSyncExternalStore } from 'react';
 
@@ -49,10 +49,33 @@ export function endSession() {
   publish({ status: 'signed-out' });
 }
 
+/** Waits before the 2nd and 3rd try of a refresh that got no clear answer. */
+export const REFRESH_RETRY_DELAYS_MS = [1_000, 3_000];
+
+/** No answer, or the server failed: the cookie may still be good, so try again. */
+const transient = (error: unknown) =>
+  error instanceof ApiError && (error.statusCode === 0 || error.statusCode >= 500);
+
+/**
+ * A dropped connection or a restarting server must not sign anyone out: only the
+ * API's own refusal (401) ends the session. A retry after the cookie was already
+ * rotated still works, within the API's reuse grace window.
+ */
+async function refreshWithRetry() {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await auth.refresh();
+    } catch (error) {
+      const delay = REFRESH_RETRY_DELAYS_MS[attempt];
+      if (!transient(error) || delay === undefined) throw error;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+}
+
 /** One refresh at a time, however many requests were refused at once. */
 export function refreshSession(): Promise<string | null> {
-  refreshing ??= auth
-    .refresh()
+  refreshing ??= refreshWithRetry()
     .then(
       (session) => {
         startSession(session);

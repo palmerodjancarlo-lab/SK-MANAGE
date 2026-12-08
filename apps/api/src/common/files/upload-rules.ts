@@ -1,5 +1,5 @@
 import { BadRequestException, PayloadTooLargeException } from '@nestjs/common';
-import { MESSAGES } from '@esk/validation';
+import { MESSAGES, PROOF_LIMIT, SEAL_LIMIT } from '@esk/validation';
 
 /** File types the API accepts, recognised by their first bytes, never by name or browser label. */
 const SIGNATURES = {
@@ -36,16 +36,16 @@ export interface UploadRule {
 
 export const SEAL_UPLOAD: UploadRule = {
   kinds: ['png', 'jpeg', 'webp'],
-  maxBytes: 512 * 1024,
-  typesLabel: 'PNG, JPEG or WebP',
-  sizeLabel: '512 KB',
+  maxBytes: SEAL_LIMIT.maxBytes,
+  typesLabel: SEAL_LIMIT.typesLabel,
+  sizeLabel: SEAL_LIMIT.sizeLabel,
 };
 
 export const PROOF_UPLOAD: UploadRule = {
   kinds: ['pdf', 'png', 'jpeg', 'webp'],
-  maxBytes: 5 * 1024 * 1024,
-  typesLabel: 'PDF, PNG, JPEG or WebP',
-  sizeLabel: '5 MB',
+  maxBytes: PROOF_LIMIT.maxBytes,
+  typesLabel: PROOF_LIMIT.typesLabel,
+  sizeLabel: PROOF_LIMIT.sizeLabel,
 };
 
 /** Hard cap for multer, above every rule, so our own size message is the one shown. */

@@ -1,6 +1,6 @@
 'use client';
 
-import { workspaceApi } from '@esk/api-client';
+import { adminApi, publicApi, workspaceApi } from '@esk/api-client';
 import { api } from './session';
 
 /**
@@ -11,3 +11,7 @@ export { api, auth } from './session';
 
 /** The signed-in official's own workspace (`/workspace/*`). */
 export const workspace = workspaceApi(api);
+/** Super and municipal administrators (`/admin/*`). */
+export const admin = adminApi(api);
+/** No sign-in needed: PSGC pickers and the request to open a workspace. */
+export const publicData = publicApi(api);

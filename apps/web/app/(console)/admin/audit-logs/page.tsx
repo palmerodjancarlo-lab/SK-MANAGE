@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
-import { ComingSoon } from '@/components/shell/coming-soon';
+import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/shell/require';
+import { AuditLogList } from './audit-log-list';
 
 export const metadata: Metadata = { title: 'Audit Logs' };
 
 export default function Page() {
   return (
-    <ComingSoon
-      title="Audit Logs"
-      description="System actions and the changes made in every workspace."
-    />
+    <Suspense fallback={<PageSkeleton />}>
+      <AuditLogList />
+    </Suspense>
   );
 }

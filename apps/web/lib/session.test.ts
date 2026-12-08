@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const user = {
   id: 'u1',
@@ -29,6 +29,9 @@ async function load() {
 }
 
 describe('session', () => {
+  // The first import transforms the whole client; don't count it against one test.
+  beforeAll(() => import('./session'), 60_000);
+
   const fetchMock = vi.fn<typeof fetch>();
   beforeEach(() => {
     fetchMock.mockReset();
@@ -69,6 +72,35 @@ describe('session', () => {
       String(url).endsWith('/workspace/users'),
     );
     expect(new Headers(usersCall?.[1]?.headers).get('Authorization')).toBeNull();
+  });
+
+  it('keeps the session through a dropped connection or a server error', async () => {
+    vi.useFakeTimers();
+    try {
+      let refreshes = 0;
+      fetchMock.mockImplementation(async () => {
+        refreshes += 1;
+        if (refreshes === 1) throw new TypeError('Failed to fetch');
+        if (refreshes === 2) return json(502, { statusCode: 502, message: 'Bad gateway' });
+        return json(200, { data: { accessToken: 'fresh', expiresIn: 900, user } });
+      });
+      const session = await load();
+      const result = session.refreshSession();
+      await vi.runAllTimersAsync();
+      await expect(result).resolves.toBe('fresh');
+      expect(refreshes).toBe(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not retry a refused refresh: 401 signs out at once', async () => {
+    fetchMock.mockImplementation(async () =>
+      json(401, { statusCode: 401, message: 'Please sign in.' }),
+    );
+    const session = await load();
+    await expect(session.refreshSession()).resolves.toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('sends each kind of account to its own home', async () => {

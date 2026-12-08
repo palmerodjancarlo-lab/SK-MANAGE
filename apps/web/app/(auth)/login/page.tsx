@@ -46,7 +46,9 @@ function LoginForm() {
   });
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-5">
+    // POST: tapped before the page's script has loaded, the browser submits the form
+    // itself, and a GET would put the password in the address bar and server logs.
+    <form method="post" onSubmit={submit} noValidate className="space-y-5">
       {params.get('reset') === '1' && (
         <Notice tone="ok">Your password was changed. Sign in with the new one.</Notice>
       )}

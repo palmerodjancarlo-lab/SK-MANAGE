@@ -74,7 +74,7 @@ function DetailsForm({ user }: { user: Me }) {
   });
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-4">
+    <form method="post" onSubmit={submit} noValidate className="space-y-4">
       {result && <Notice tone={result.tone}>{result.text}</Notice>}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="First name" error={errors.firstName?.message}>
@@ -126,7 +126,12 @@ function CodeForm({
     }
   });
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-end">
+    <form
+      method="post"
+      onSubmit={submit}
+      noValidate
+      className="flex flex-col gap-3 sm:flex-row sm:items-end"
+    >
       <Field label={label} error={errors.code?.message ?? problem ?? undefined} className="sm:w-56">
         <Input
           inputMode="numeric"
@@ -234,7 +239,12 @@ function EmailSection({ user }: { user: Me }) {
           </Button>
         </div>
       ) : changing ? (
-        <form onSubmit={startChange} noValidate className="border-rule space-y-4 border-t pt-4">
+        <form
+          method="post"
+          onSubmit={startChange}
+          noValidate
+          className="border-rule space-y-4 border-t pt-4"
+        >
           <Field label="New email" error={errors.newEmail?.message}>
             <Input
               type="email"
@@ -287,7 +297,7 @@ function PasswordForm() {
   });
 
   return (
-    <form onSubmit={submit} noValidate className="max-w-md space-y-4">
+    <form method="post" onSubmit={submit} noValidate className="max-w-md space-y-4">
       {result && <Notice tone={result.tone}>{result.text}</Notice>}
       <Field label="Current password" error={errors.currentPassword?.message}>
         <PasswordInput autoComplete="current-password" {...form.register('currentPassword')} />

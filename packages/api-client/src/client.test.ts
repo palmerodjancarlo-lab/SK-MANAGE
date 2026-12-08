@@ -86,4 +86,32 @@ describe('createApiClient', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it('downloads a file with the access token, and reports refusals as ApiError', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array([37, 80, 68, 70]), {
+          status: 200,
+          headers: { 'Content-Type': 'application/pdf' },
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse(403, { statusCode: 403, message: 'Not yours.' }));
+    const client = createApiClient({
+      baseUrl: '/api/v1',
+      fetch: fetchMock,
+      getAccessToken: () => 'token',
+    });
+
+    const file = await client.blob('/admin/onboarding/r1/proof');
+    expect(file.type).toBe('application/pdf');
+    expect(file.size).toBe(4);
+    const init = (fetchMock.mock.calls[0] as [string, RequestInit])[1];
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer token');
+
+    await expect(client.blob('/admin/onboarding/r2/proof')).rejects.toMatchObject({
+      statusCode: 403,
+      message: 'Not yours.',
+    });
+  });
 });

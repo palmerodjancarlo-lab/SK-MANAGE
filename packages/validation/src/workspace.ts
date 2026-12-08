@@ -59,10 +59,14 @@ export const locationQuerySchema = z.object({
 
 /** Multipart form fields of a workspace request; the proof is the `proof` file. */
 export const onboardingRequestSchema = z.object({
-  barangayId: id,
+  barangayId: z
+    .string({ error: MESSAGES.onboarding.chooseBarangay })
+    .trim()
+    .min(1, MESSAGES.onboarding.chooseBarangay)
+    .max(40),
   requesterName: personNameSchema,
   requesterEmail: emailSchema,
-  requesterPhone: phMobileSchema.optional(),
+  requesterPhone: blankAs(phMobileSchema.optional(), undefined),
   position: z.enum(OFFICIAL_POSITIONS).default('CHAIRPERSON'),
   message: optionalText(1000),
 });

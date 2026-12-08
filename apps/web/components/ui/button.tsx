@@ -12,12 +12,11 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        /** The screen's main action. */
-        primary: 'border-ink bg-ink text-paper hover:border-ink-muted hover:bg-ink-muted',
-        /** Key civic actions: Approve, Confirm, Submit for review. */
-        accent:
+        /** The main action of a screen or section: Save, Approve, Submit. Flag blue. */
+        primary:
           'border-accent bg-accent text-surface hover:border-accent-strong hover:bg-accent-strong',
-        secondary: 'border-rule-strong bg-surface text-ink hover:bg-paper',
+        /** Other actions: a white button with a clear border. */
+        secondary: 'border-rule-strong bg-surface text-ink hover:border-ink-muted hover:bg-paper',
         ghost: 'text-ink hover:bg-rule/60 border-transparent bg-transparent',
         /** Return, Reject, Void, Archive. Always asks for a reason first. */
         danger: 'border-danger bg-surface text-danger hover:bg-danger hover:text-surface',

@@ -3,6 +3,7 @@ import {
   acceptInviteSchema,
   emailSchema,
   newPasswordSchema,
+  formatPhMobile,
   phMobileSchema,
   resetPasswordSchema,
 } from './auth.js';
@@ -47,9 +48,21 @@ describe('phMobileSchema', () => {
   it('stores numbers as 09XXXXXXXXX', () => {
     expect(phMobileSchema.parse('+63 917 123 4567')).toBe('09171234567');
     expect(phMobileSchema.parse('0917-123-4567')).toBe('09171234567');
+    expect(phMobileSchema.parse('63 917 123 4567')).toBe('09171234567');
+    expect(phMobileSchema.parse('(0917) 123.4567')).toBe('09171234567');
+    expect(phMobileSchema.parse('917 123 4567')).toBe('09171234567');
   });
-  it('refuses landlines and short numbers', () => {
-    expect(firstError(phMobileSchema.safeParse('042 332 1234'))).toBe(MESSAGES.fields.phoneInvalid);
+  it('refuses landlines, short and long numbers', () => {
+    for (const bad of ['042 332 1234', '0917 123 456', '0917 123 45678', '0817 123 4567']) {
+      expect(firstError(phMobileSchema.safeParse(bad))).toBe(MESSAGES.fields.phoneInvalid);
+    }
+  });
+});
+
+describe('formatPhMobile', () => {
+  it('shows a stored number in groups', () => {
+    expect(formatPhMobile('09171234567')).toBe('0917 123 4567');
+    expect(formatPhMobile(null)).toBe('');
   });
 });
 

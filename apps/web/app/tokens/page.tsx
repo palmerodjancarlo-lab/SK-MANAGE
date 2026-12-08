@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 const COLORS = [
   { token: 'paper', hex: '#F7F5F0', use: 'App background', swatch: 'bg-paper' },
   { token: 'surface', hex: '#FFFFFF', use: 'Panels, tables', swatch: 'bg-surface' },
-  { token: 'ink', hex: '#1B2330', use: 'Primary text, primary buttons', swatch: 'bg-ink' },
+  { token: 'ink', hex: '#1B2330', use: 'Primary text', swatch: 'bg-ink' },
   { token: 'ink-muted', hex: '#5B6472', use: 'Secondary text', swatch: 'bg-ink-muted' },
   { token: 'rule', hex: '#E2DED5', use: 'Borders, table lines', swatch: 'bg-rule' },
   {
@@ -24,7 +24,7 @@ const COLORS = [
   {
     token: 'accent',
     hex: '#0038A8',
-    use: 'Key actions, active nav, links, focus',
+    use: 'Primary buttons, active nav, links, focus',
     swatch: 'bg-accent',
   },
   { token: 'sun', hex: '#FCD116', use: 'Rare highlight; a fill with ink text', swatch: 'bg-sun' },
@@ -179,8 +179,7 @@ export default function TokensPage() {
 
       <Section title="Buttons">
         <div className="rounded-panel border-rule bg-surface flex flex-wrap items-center gap-3 border p-4">
-          <Button>Save draft</Button>
-          <Button variant="accent">Approve</Button>
+          <Button>Save</Button>
           <Button variant="secondary">Print</Button>
           <Button variant="ghost">Cancel</Button>
           <Button variant="danger">Return</Button>

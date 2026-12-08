@@ -14,12 +14,12 @@
 
   --color-paper: #f7f5f0; /* app background */
   --color-surface: #ffffff; /* panels, tables */
-  --color-ink: #1b2330; /* primary text, primary buttons */
+  --color-ink: #1b2330; /* primary text */
   --color-ink-muted: #5b6472; /* secondary text */
   --color-rule: #e2ded5; /* borders, table lines */
   --color-rule-strong: #c9c3b6; /* input borders, subtotal rules */
 
-  --color-accent: #0038a8; /* key actions, active nav, links, focus (flag blue) */
+  --color-accent: #0038a8; /* primary buttons, active nav, links, focus (flag blue) */
   --color-accent-strong: #002a80; /* accent hover/pressed */
   --color-sun: #fcd116; /* rare highlight; a fill only, always with ink text */
 

@@ -3,7 +3,10 @@ import { cn } from '@/lib/utils';
 
 interface FieldProps {
   label: ReactNode;
-  /** Shown under the label: format, why it is asked, who sees it. */
+  /**
+   * Shown under the control, so the inputs of a row line up whether or not they
+   * have a hint: format, why it is asked, who sees it.
+   */
   hint?: ReactNode;
   /** The refusal for this field, in plain words (packages/validation/messages.ts). */
   error?: string;
@@ -33,12 +36,12 @@ export function Field({ label, hint, error, optional, className, children }: Fie
         {label}
         {optional && <span className="text-ink-muted font-normal"> (optional)</span>}
       </label>
+      {control}
       {hint && (
         <p id={hintId} className="text-ink-muted text-sm">
           {hint}
         </p>
       )}
-      {control}
       {error && (
         <p id={errorId} className="text-danger text-sm">
           {error}

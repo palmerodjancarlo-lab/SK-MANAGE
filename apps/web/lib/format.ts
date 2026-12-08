@@ -29,3 +29,16 @@ const manilaDateTime = new Intl.DateTimeFormat('en-PH', {
 export function formatManilaDateTime(instant: Date | string): string {
   return manilaDateTime.format(typeof instant === 'string' ? new Date(instant) : instant);
 }
+
+const manilaLongDate = new Intl.DateTimeFormat('en-PH', {
+  timeZone: APP_TIME_ZONE,
+  weekday: 'long',
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+});
+
+/** The day in Manila, e.g. `Tuesday, December 8, 2026`. */
+export function formatManilaLongDate(instant: Date | string): string {
+  return manilaLongDate.format(typeof instant === 'string' ? new Date(instant) : instant);
+}

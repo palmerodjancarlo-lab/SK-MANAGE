@@ -49,10 +49,10 @@ Built on paper and ink, with one strong accent. Use the accent sparingly.
 |---|---|---|
 | `paper` | App background | `#F7F5F0` (warm off-white) |
 | `surface` | Panels, tables | `#FFFFFF` |
-| `ink` | Primary text, primary buttons | `#1B2330` (deep navy-ink) |
+| `ink` | Primary text | `#1B2330` (deep navy-ink) |
 | `ink-muted` | Secondary text | `#5B6472` |
 | `rule` | Borders, table lines | `#E2DED5` |
-| `accent` | Key actions, active nav, links, focus ring | `#0038A8` (flag blue, the system logo's blue; 9.9:1 on white). **Decided 2026-12-07** |
+| `accent` | Primary buttons (the main action of each screen or section), active nav, links, focus ring | `#0038A8` (flag blue, the system logo's blue; 9.9:1 on white). **Decided 2026-12-07**; primary buttons in flag blue **decided 2026-12-08** |
 | `sun` | Rare highlight (e.g. "due today"). A **fill only**, always with `ink` text on it; never text on light grounds | `#FCD116` (the logo's yellow) |
 | `ok` | Status only: approved, verified, confirmed | `#2E6B3A` (muted green, 6.4:1) |
 | `warn` | Status only: for review, due soon, near a budget limit | `#8A5A00` (muted amber, 5.9:1) |

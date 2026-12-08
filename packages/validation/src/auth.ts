@@ -44,12 +44,28 @@ const optionalName = z
   .optional()
   .transform((value) => value || undefined);
 
-/** Philippine mobile numbers, stored as 09XXXXXXXXX. Accepts +63, spaces and dashes. */
+/**
+ * Philippine mobile numbers (09XX XXX XXXX), always stored the same way: 11 digits,
+ * 09XXXXXXXXX. Accepts +63 / 63 in front, a missing leading 0, and spaces, dashes,
+ * dots or brackets between the digits.
+ */
 export const phMobileSchema = z
   .string()
   .trim()
-  .transform((value) => value.replace(/[\s-]/g, '').replace(/^\+?63(?=9)/, '0'))
+  .transform((value) =>
+    value
+      .replace(/[\s\-.()]/g, '')
+      .replace(/^\+?63(?=9)/, '0')
+      .replace(/^(?=9\d{9}$)/, '0'),
+  )
   .pipe(z.string().regex(/^09\d{9}$/, MESSAGES.fields.phoneInvalid));
+
+/** A stored mobile number for reading: 09171234567 → 0917 123 4567. */
+export function formatPhMobile(value: string | null | undefined): string {
+  if (!value) return '';
+  const parts = /^(09\d{2})(\d{3})(\d{4})$/.exec(value);
+  return parts ? `${parts[1]} ${parts[2]} ${parts[3]}` : value;
+}
 
 /** A blank form field ('' or spaces) counts as not given: `empty` instead. */
 export function blankAs<T extends z.ZodType>(schema: T, empty: null | undefined) {

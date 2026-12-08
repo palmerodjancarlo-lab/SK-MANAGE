@@ -46,6 +46,22 @@ export interface WorkspaceSettingsView {
   seals: SealView[];
 }
 
+/** One item of the setup checklist (GET /workspace/setup). */
+export interface SetupStep {
+  /** seal-barangay, seal-sk, seal-municipality, council, sitios, fiscal-year, sk-fund, officials */
+  key: string;
+  label: string;
+  done: boolean;
+  /** Needed before the setup can be finished. */
+  required: boolean;
+}
+
+export interface SetupStatus {
+  steps: SetupStep[];
+  completedAt: string | null;
+  canComplete: boolean;
+}
+
 const data = <T>(res: ApiItem<T>) => res.data;
 
 /** The signed-in official's own workspace (`/workspace/*`). */
@@ -63,6 +79,9 @@ export function workspaceApi(client: ApiClient) {
         '/workspace/settings/budget',
         input,
       ).then(data),
+    setup: () => get<ApiItem<SetupStatus>>(client, '/workspace/setup').then(data),
+    completeSetup: () =>
+      send<ApiItem<SetupStatus>>(client, 'POST', '/workspace/setup/complete').then(data),
     uploadSeal: (kind: SealKindName, file: File) => {
       const form = new FormData();
       form.append('file', file);
@@ -79,4 +98,5 @@ export function workspaceApi(client: ApiClient) {
 export const workspaceKeys = {
   all: ['workspace'] as const,
   settings: ['workspace', 'settings'] as const,
+  setup: ['workspace', 'setup'] as const,
 };

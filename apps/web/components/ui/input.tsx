@@ -1,4 +1,9 @@
-import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import type {
+  ComponentProps,
+  InputHTMLAttributes,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from 'react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -23,4 +28,21 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
 /** A native select: fast on cheap phones and uses the system picker. */
 export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return <select className={cn(control, 'h-11 pr-8', className)} {...props} />;
+}
+
+/**
+ * A Philippine mobile number, typed as 09XX XXX XXXX. Spaces, dashes and +63 are
+ * fine: the shared schema stores every number as 09XXXXXXXXX (packages/validation).
+ */
+export function MobileNumberInput(props: ComponentProps<'input'>) {
+  return (
+    <Input
+      type="tel"
+      inputMode="tel"
+      autoComplete="tel-national"
+      placeholder="09XX XXX XXXX"
+      maxLength={20}
+      {...props}
+    />
+  );
 }

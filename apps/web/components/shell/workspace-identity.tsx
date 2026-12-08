@@ -1,13 +1,11 @@
 'use client';
 
-import { workspaceApi, workspaceKeys, type SealView } from '@esk/api-client';
+import { workspaceKeys, type SealView } from '@esk/api-client';
 import { roleMay } from '@esk/permissions';
 import { ROLE_LABELS, type Me } from '@esk/types';
 import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/session';
+import { workspace } from '@/lib/api';
 import { cn } from '@/lib/utils';
-
-const workspace = workspaceApi(api);
 
 /** The workspace's seals: the barangay's "branding" (DESIGN_BRIEF.md §3). */
 export function useSeals(user: Me) {
@@ -20,12 +18,28 @@ export function useSeals(user: Me) {
   });
   const seals = query.data?.seals ?? [];
   return {
+    loading: enabled && query.isPending,
     barangay: seals.find((s) => s.kind === 'BARANGAY'),
     sk: seals.find((s) => s.kind === 'SK'),
   };
 }
 
-function Seal({ seal, label, size }: { seal?: SealView; label: string; size: number }) {
+function Seal({
+  seal,
+  label,
+  size,
+  loading,
+}: {
+  seal?: SealView;
+  label: string;
+  size: number;
+  loading: boolean;
+}) {
+  if (loading) {
+    return (
+      <span aria-hidden style={{ width: size, height: size }} className="bg-rule/60 rounded-full" />
+    );
+  }
   if (!seal) {
     // No seal uploaded yet: an empty ring keeps the layout, the setup checklist asks for it.
     return (
@@ -70,8 +84,13 @@ export function WorkspaceIdentity({ user, compact = false }: { user: Me; compact
   return (
     <div className="flex min-w-0 items-center gap-2.5">
       <div className={cn('flex shrink-0', compact ? '-space-x-2' : '-space-x-2.5')}>
-        <Seal seal={seals.barangay} label={`Barangay ${b.name} seal`} size={size} />
-        <Seal seal={seals.sk} label={`SK ${b.name} seal`} size={size} />
+        <Seal
+          seal={seals.barangay}
+          label={`Barangay ${b.name} seal`}
+          size={size}
+          loading={seals.loading}
+        />
+        <Seal seal={seals.sk} label={`SK ${b.name} seal`} size={size} loading={seals.loading} />
       </div>
       <div className="min-w-0">
         <p className="truncate text-sm leading-tight font-semibold">SK Barangay {b.name}</p>

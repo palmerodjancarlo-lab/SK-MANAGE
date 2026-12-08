@@ -9,7 +9,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Input, MobileNumberInput } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { PasswordInput } from '@/components/ui/password-input';
 import { formatManilaDateTime } from '@/lib/format';
@@ -69,17 +69,17 @@ function AcceptForm({
         <Field label="Last name" error={errors.lastName?.message}>
           <Input autoComplete="family-name" {...form.register('lastName')} />
         </Field>
-        <Field label="Suffix" optional hint="Jr., Sr., III" error={errors.suffix?.message}>
+        <Field label="Suffix" optional hint="For example Jr. or Sr." error={errors.suffix?.message}>
           <Input autoComplete="honorific-suffix" {...form.register('suffix')} />
         </Field>
       </div>
       <Field
         label="Mobile number"
         optional
-        hint="For SK work only, e.g. 0917 123 4567."
+        hint="For SK work only."
         error={errors.contactNumber?.message}
       >
-        <Input type="tel" inputMode="tel" autoComplete="tel" {...form.register('contactNumber')} />
+        <MobileNumberInput {...form.register('contactNumber')} />
       </Field>
       <Field
         label="Password"

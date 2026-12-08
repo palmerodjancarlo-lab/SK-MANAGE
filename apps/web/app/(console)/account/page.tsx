@@ -5,14 +5,15 @@ import { ROLE_LABELS } from '@esk/types';
 import {
   changeEmailSchema,
   changePasswordSchema,
+  formatPhMobile,
   updateProfileSchema,
   verifyCodeSchema,
 } from '@esk/validation';
 import { useState, type ReactNode } from 'react';
-import { useMe } from '@/components/shell/require';
+import { SignedIn } from '@/components/shell/require';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Input, MobileNumberInput } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { PageHeader } from '@/components/ui/page-header';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -48,7 +49,7 @@ function DetailsForm({ user }: { user: Me }) {
       middleName: user.middleName ?? '',
       lastName: user.lastName,
       suffix: user.suffix ?? '',
-      contactNumber: user.contactNumber ?? '',
+      contactNumber: formatPhMobile(user.contactNumber),
     },
   });
   const { errors, isSubmitting } = form.formState;
@@ -56,7 +57,16 @@ function DetailsForm({ user }: { user: Me }) {
   const submit = form.handleSubmit(async (values) => {
     setResult(null);
     try {
-      updateUser(await auth.updateProfile(values));
+      const saved = await auth.updateProfile(values);
+      updateUser(saved);
+      // Show what was stored: names trimmed, the number as 09XX XXX XXXX.
+      form.reset({
+        firstName: saved.firstName,
+        middleName: saved.middleName ?? '',
+        lastName: saved.lastName,
+        suffix: saved.suffix ?? '',
+        contactNumber: formatPhMobile(saved.contactNumber),
+      });
       setResult({ tone: 'ok', text: 'Saved.' });
     } catch (error) {
       setResult({ tone: 'danger', text: applyApiErrors(form, error) });
@@ -76,19 +86,19 @@ function DetailsForm({ user }: { user: Me }) {
         <Field label="Last name" error={errors.lastName?.message}>
           <Input autoComplete="family-name" {...form.register('lastName')} />
         </Field>
-        <Field label="Suffix" optional hint="Jr., Sr., III" error={errors.suffix?.message}>
+        <Field label="Suffix" optional hint="For example Jr. or Sr." error={errors.suffix?.message}>
           <Input {...form.register('suffix')} />
         </Field>
-        <Field label="Mobile number" optional error={errors.contactNumber?.message}>
-          <Input
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            {...form.register('contactNumber')}
-          />
+        <Field
+          label="Mobile number"
+          optional
+          hint="For SK work only."
+          error={errors.contactNumber?.message}
+        >
+          <MobileNumberInput {...form.register('contactNumber')} />
         </Field>
       </div>
-      <Button type="submit" variant="secondary" disabled={isSubmitting}>
+      <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? 'Saving…' : 'Save details'}
       </Button>
     </form>
@@ -126,7 +136,7 @@ function CodeForm({
           {...form.register('code')}
         />
       </Field>
-      <Button type="submit" variant="accent" disabled={isSubmitting} className="sm:mb-0">
+      <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? 'Checking…' : submitLabel}
       </Button>
     </form>
@@ -200,9 +210,7 @@ function EmailSection({ user }: { user: Me }) {
               }}
             />
           ) : (
-            <Button variant="secondary" onClick={sendVerification}>
-              Send verification code
-            </Button>
+            <Button onClick={sendVerification}>Send verification code</Button>
           )}
         </div>
       )}
@@ -221,7 +229,7 @@ function EmailSection({ user }: { user: Me }) {
               setMessage({ tone: 'ok', text: 'Your email was changed.' });
             }}
           />
-          <Button variant="ghost" size="sm" onClick={cancelChange}>
+          <Button variant="secondary" onClick={cancelChange}>
             Cancel the change
           </Button>
         </div>
@@ -243,16 +251,16 @@ function EmailSection({ user }: { user: Me }) {
             <PasswordInput autoComplete="current-password" {...form.register('password')} />
           </Field>
           <div className="flex gap-2">
-            <Button type="submit" variant="secondary" disabled={isSubmitting}>
+            <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? 'Sending…' : 'Send code to new email'}
             </Button>
-            <Button variant="ghost" onClick={() => setChanging(false)}>
+            <Button variant="secondary" onClick={() => setChanging(false)}>
               Cancel
             </Button>
           </div>
         </form>
       ) : (
-        <Button variant="ghost" size="sm" onClick={() => setChanging(true)}>
+        <Button variant="secondary" onClick={() => setChanging(true)}>
           Change email
         </Button>
       )}
@@ -291,7 +299,7 @@ function PasswordForm() {
       >
         <PasswordInput autoComplete="new-password" {...form.register('newPassword')} />
       </Field>
-      <Button type="submit" variant="secondary" disabled={isSubmitting}>
+      <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? 'Saving…' : 'Change password'}
       </Button>
     </form>
@@ -299,8 +307,10 @@ function PasswordForm() {
 }
 
 export default function AccountPage() {
-  const user = useMe();
-  if (!user) return null;
+  return <SignedIn>{(user) => <Account user={user} />}</SignedIn>;
+}
+
+function Account({ user }: { user: Me }) {
   return (
     <>
       <PageHeader

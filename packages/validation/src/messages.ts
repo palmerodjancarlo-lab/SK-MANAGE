@@ -130,7 +130,7 @@ export const MESSAGES = {
     codeFormat: 'Enter the 6-digit code.',
     required: 'This field is required.',
     nameTooLong: 'Use at most 100 characters.',
-    phoneInvalid: 'Enter a mobile number like 0917 123 4567.',
+    phoneInvalid: 'Enter an 11-digit mobile number in the format 09XX XXX XXXX.',
   },
   list: {
     pageMin: 'Page must be 1 or more.',

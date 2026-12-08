@@ -1,4 +1,4 @@
-import { formatManilaDateTime, formatPeso } from './format';
+import { formatManilaDateTime, formatManilaLongDate, formatPeso } from './format';
 
 describe('formatPeso', () => {
   it('writes pesos with a space, thousands separators and centavos', () => {
@@ -20,5 +20,12 @@ describe('formatManilaDateTime', () => {
   it('shows Manila time, not UTC', () => {
     // 15:44 UTC is 11:44 PM in Manila.
     expect(formatManilaDateTime('2026-12-07T15:44:00Z')).toMatch(/Dec 7, 2026.*11:44\s?PM/);
+  });
+});
+
+describe('formatManilaLongDate', () => {
+  it('names the day in Manila', () => {
+    // 17:00 UTC on Dec 7 is already Tuesday, Dec 8 in Manila.
+    expect(formatManilaLongDate('2026-12-07T17:00:00Z')).toBe('Tuesday, December 8, 2026');
   });
 });

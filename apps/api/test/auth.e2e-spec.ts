@@ -167,12 +167,15 @@ describe('Auth', () => {
         .set('Cookie', `esk_refresh=${first.cookie}`);
       const second = refreshCookie(res)!;
 
-      // Within the grace window it is treated as a second tab: refused, nothing revoked.
-      await t
+      // Within the grace window it is the same browser (a second tab, or a page left
+      // before the new cookie arrived): it gets another token, nothing is revoked.
+      const again = await t
         .http()
         .post('/api/v1/auth/refresh')
         .set('Cookie', `esk_refresh=${first.cookie}`)
-        .expect(401);
+        .expect(200);
+      expect(again.body.data.accessToken).toEqual(expect.any(String));
+      expect(refreshCookie(again)).not.toBe(second);
       expect(
         t.db.table('refreshToken').filter((r) => r.userId === user.id && r.revokedAt).length,
       ).toBe(0);

@@ -21,12 +21,14 @@ export interface IssuedSession {
 
 export type RotateResult =
   | { ok: true; userId: string; session: IssuedSession }
-  | { ok: false; reason: 'unknown' | 'expired' | 'revoked' | 'reused' | 'concurrent' };
+  | { ok: false; reason: 'unknown' | 'expired' | 'revoked' | 'reused' };
 
 /**
  * Access tokens (JWT, 15 minutes) and refresh tokens (random, 7 days, kept only
- * as a keyed hash). A refresh token is replaced on every use; if a replaced one
- * comes back later, someone copied it, and the whole sign-in family is revoked.
+ * as a keyed hash). A refresh token is replaced on every use. If a replaced one
+ * comes back within REFRESH_REUSE_GRACE_MS it is the same browser (two tabs, or a
+ * page left mid-request) and is replaced again; if it comes back later, someone
+ * copied it, and the whole sign-in family is revoked.
  */
 @Injectable()
 export class SessionService {
@@ -50,10 +52,7 @@ export class SessionService {
     });
     if (!row) return { ok: false, reason: 'unknown' };
     if (row.revokedAt) return { ok: false, reason: 'revoked' };
-    if (row.replacedAt) {
-      if (now.getTime() - row.replacedAt.getTime() < REFRESH_REUSE_GRACE_MS) {
-        return { ok: false, reason: 'concurrent' };
-      }
+    if (row.replacedAt && now.getTime() - row.replacedAt.getTime() >= REFRESH_REUSE_GRACE_MS) {
       await this.revokeFamily(row.familyId, now);
       this.logger.warn(`Refresh token reused; sign-in family ${row.familyId} revoked.`);
       await this.audit.record({
@@ -69,11 +68,21 @@ export class SessionService {
     }
     if (row.expiresAt <= now) return { ok: false, reason: 'expired' };
 
+    // A token replaced only moments ago is the same browser: another tab refreshed at
+    // the same time, or the page was left before the new cookie arrived. It gets another
+    // token in the same sign-in instead of being signed out (REFRESH_REUSE_GRACE_MS).
     const claimed = await this.prisma.refreshToken.updateMany({
       where: { id: row.id, replacedAt: null, revokedAt: null },
       data: { replacedAt: now },
     });
-    if (claimed.count === 0) return { ok: false, reason: 'concurrent' };
+    if (claimed.count === 0) {
+      // Replaced or signed out since it was read: only the first is fine.
+      const current = await this.prisma.refreshToken.findUnique({
+        where: { id: row.id },
+        select: { revokedAt: true },
+      });
+      if (!current || current.revokedAt) return { ok: false, reason: 'revoked' };
+    }
 
     return {
       ok: true,

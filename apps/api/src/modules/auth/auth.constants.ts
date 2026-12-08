@@ -1,6 +1,10 @@
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 export const REFRESH_TOKEN_TTL_DAYS = 7;
-/** A replaced refresh token seen again within this window is a second tab refreshing, not theft. */
+/**
+ * A replaced refresh token seen again within this window is the same browser (a second
+ * tab refreshing, or a page left before the new cookie arrived): it is replaced again.
+ * Later, it counts as copied and the whole sign-in is revoked.
+ */
 export const REFRESH_REUSE_GRACE_MS = 30_000;
 
 export const LOCKOUT_THRESHOLD = 5;

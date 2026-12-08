@@ -97,13 +97,17 @@ export const workspaceSettingsSchema = z
     minutesNumberFormat: numberFormat,
     programNumberFormat: numberFormat,
     documentNumberFormat: numberFormat,
-    contactEmail: emailSchema.nullable(),
+    // Blank means "none": the form sends '' for an emptied field.
+    contactEmail: blankAs(emailSchema.nullable(), null),
     contactPhone: optionalText(30),
     officeAddress: optionalText(300),
-    facebookUrl: z
-      .url({ protocol: /^https$/, error: 'Enter the full https:// link.' })
-      .max(300)
-      .nullable(),
+    facebookUrl: blankAs(
+      z
+        .url({ protocol: /^https$/, error: 'Enter the full https:// link.' })
+        .max(300)
+        .nullable(),
+      null,
+    ),
   })
   .partial();
 export type WorkspaceSettingsInput = z.infer<typeof workspaceSettingsSchema>;
@@ -123,7 +127,8 @@ const percent = z.coerce
 export const budgetSettingsSchema = z
   .object({
     fiscalYear: z.coerce.number().int().min(2020).max(2100),
-    skFundAmount: money.nullable(),
+    // Blank is "not set yet", not ₱0.00.
+    skFundAmount: blankAs(money.nullable(), null),
     psLimitPercent: percent,
     trainingLimitPercent: percent,
     capitalOutlayMinimum: money,

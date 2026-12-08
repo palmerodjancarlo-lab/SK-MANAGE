@@ -1,4 +1,4 @@
-import type { ApiItem } from '@esk/types';
+import { listKeyToSlug, type ApiItem, type ListKey } from '@esk/types';
 import type { BudgetSettingsInput, WorkspaceSettingsInput } from '@esk/validation';
 import type { ApiClient } from './client.js';
 import { get, send } from './http.js';
@@ -26,17 +26,21 @@ export interface WorkspaceSettingsView {
     province: string | null;
     region: string;
   };
+  /**
+   * The money settings (SK fund amount and limits) are left out for roles without
+   * `budget.settings.read`: the workspace administrator.
+   */
   settings: {
     fiscalYear: number;
-    skFundAmount: string | null;
+    skFundAmount?: string | null;
     areaLabel: 'Sitio' | 'Purok';
     resolutionNumberFormat: string;
     minutesNumberFormat: string;
     programNumberFormat: string;
     documentNumberFormat: string;
-    psLimitPercent: string;
-    trainingLimitPercent: string;
-    capitalOutlayMinimum: string;
+    psLimitPercent?: string;
+    trainingLimitPercent?: string;
+    capitalOutlayMinimum?: string;
     contactEmail: string | null;
     contactPhone: string | null;
     officeAddress: string | null;
@@ -82,6 +86,18 @@ export function workspaceApi(client: ApiClient) {
     setup: () => get<ApiItem<SetupStatus>>(client, '/workspace/setup').then(data),
     completeSetup: () =>
       send<ApiItem<SetupStatus>>(client, 'POST', '/workspace/setup/complete').then(data),
+    lists: () => get<ApiItem<ListItemView[]>>(client, '/workspace/lists').then(data),
+    addListItem: (key: ListKey, label: string) =>
+      send<ApiItem<ListItemView>>(client, 'POST', `/workspace/lists/${listKeyToSlug(key)}`, {
+        label,
+      }).then(data),
+    updateListItem: (id: string, input: { label?: string; isHidden?: boolean }) =>
+      send<ApiItem<ListItemView>>(client, 'PATCH', `/workspace/list-items/${id}`, input).then(data),
+    reorderList: (key: ListKey, ids: string[]) =>
+      send<ApiItem<ListItemView[]>>(client, 'PUT', `/workspace/lists/${listKeyToSlug(key)}/order`, {
+        ids,
+      }).then(data),
+    removeListItem: (id: string) => send<void>(client, 'DELETE', `/workspace/list-items/${id}`),
     uploadSeal: (kind: SealKindName, file: File) => {
       const form = new FormData();
       form.append('file', file);
@@ -95,8 +111,21 @@ export function workspaceApi(client: ApiClient) {
   };
 }
 
+/** One item of a workspace list (sitios, program categories…). */
+export interface ListItemView {
+  id: string;
+  listKey: ListKey;
+  label: string;
+  sortOrder: number;
+  /** Hidden: not offered for new records, still shown on old ones. */
+  isHidden: boolean;
+  /** Built in: can be renamed or hidden, not removed. */
+  isLocked: boolean;
+}
+
 export const workspaceKeys = {
   all: ['workspace'] as const,
+  lists: ['workspace', 'lists'] as const,
   settings: ['workspace', 'settings'] as const,
   setup: ['workspace', 'setup'] as const,
 };

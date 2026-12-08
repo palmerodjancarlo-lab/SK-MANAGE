@@ -37,6 +37,19 @@ const turbo = (args, concurrency = 2) =>
     child.on('exit', (code) => resolve(code ?? 1));
   });
 
+/**
+ * Tests, once more if they fail. On a busy laptop a Vitest worker can miss its fixed
+ * 60 s start window ("Timeout waiting for worker to respond") with no test at fault.
+ * Turbo replays the packages that passed from its cache, so the second run starts
+ * only the ones that failed, and a real failure fails again.
+ */
+async function tests(args, concurrency) {
+  const code = await turbo(['test', '--continue', ...args], concurrency);
+  if (code === 0) return 0;
+  console.log('\nSome tests did not pass. Running the failed packages once more…\n');
+  return turbo(['test', '--continue', ...args], concurrency);
+}
+
 const devRunning = (await Promise.all(DEV_PORTS.map(inUse))).some(Boolean);
 let code;
 if (devRunning) {
@@ -45,8 +58,9 @@ if (devRunning) {
   // a time: with the dev servers up, Vitest's workers otherwise miss their fixed
   // 60 s start window.
   code = await turbo(['lint', 'typecheck', 'build:check', '--only']);
-  if (code === 0) code = await turbo(['test', '--only'], 1);
+  if (code === 0) code = await tests(['--only'], 1);
 } else {
-  code = await turbo(['lint', 'typecheck', 'test', 'build:check']);
+  code = await turbo(['lint', 'typecheck', 'build:check']);
+  if (code === 0) code = await tests([]);
 }
 process.exit(code);

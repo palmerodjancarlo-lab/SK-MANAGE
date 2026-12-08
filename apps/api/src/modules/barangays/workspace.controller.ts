@@ -69,9 +69,12 @@ export class WorkspaceController {
 
   @Permission('workspace.read')
   @Get('settings')
-  @ApiOperation({ summary: 'The workspace, its settings and its seals.' })
-  async getSettings(@WorkspaceId() barangayId: string) {
-    return { data: await this.settings.get(barangayId) };
+  @ApiOperation({
+    summary:
+      'The workspace, its settings and its seals. Money settings are left out for the workspace administrator.',
+  })
+  async getSettings(@CurrentUser() actor: AuthUser, @WorkspaceId() barangayId: string) {
+    return { data: await this.settings.get(barangayId, actor.role) };
   }
 
   @Permission('workspace.settings.update')

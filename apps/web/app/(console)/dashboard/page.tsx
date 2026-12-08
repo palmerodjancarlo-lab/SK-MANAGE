@@ -1,8 +1,8 @@
 'use client';
 
 import { workspaceKeys, type SetupStatus, type SetupStep } from '@esk/api-client';
-import { roleMay, rolesFor, type PermissionKey } from '@esk/permissions';
-import { ROLE_LABELS, type Me } from '@esk/types';
+import { roleMay, type PermissionKey } from '@esk/permissions';
+import type { Me } from '@esk/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Circle, CircleCheck } from 'lucide-react';
 import Link from 'next/link';
@@ -14,6 +14,7 @@ import { Stamp } from '@/components/ui/stamp';
 import { workspace } from '@/lib/api';
 import { errorMessage } from '@/lib/forms';
 import { formatManilaLongDate } from '@/lib/format';
+import { whoMay } from '@/lib/who-may';
 
 /** Where each setup step gets done, and who may do it (packages/permissions). */
 const STEP_PLACES: Record<string, { href: string; where: string; permission: PermissionKey }> = {
@@ -42,20 +43,6 @@ const STEP_PLACES: Record<string, { href: string; where: string; permission: Per
   },
   officials: { href: '/accounts', where: 'Accounts', permission: 'users.invite' },
 };
-
-/** "the SK Chairperson or the SK Treasurer" */
-function whoMay(permission: PermissionKey): string {
-  const names = rolesFor(permission)
-    .filter((role) => role !== 'SUPER_ADMIN')
-    // Mid-sentence: "the SK Treasurer", but "the workspace administrator".
-    .map((role) => {
-      const label = ROLE_LABELS[role];
-      return `the ${label.startsWith('SK ') ? label : label.toLowerCase()}`;
-    });
-  return names.length > 1
-    ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`
-    : (names[0] ?? 'an administrator');
-}
 
 function StepRow({ step, user }: { step: SetupStep; user: Me }) {
   const place = STEP_PLACES[step.key];

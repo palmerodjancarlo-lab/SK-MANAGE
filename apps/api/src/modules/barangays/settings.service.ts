@@ -1,4 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import type { Role } from '@esk/db';
+import { roleMay } from '@esk/permissions';
 import type { BudgetSettingsInput, WorkspaceSettingsInput } from '@esk/validation';
 import { MESSAGES } from '@esk/validation';
 import type { AuthUser } from '../../common/auth/auth-user.js';
@@ -8,6 +10,14 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 
 export const sealUrl = (fileId: string) => `/api/v1/files/${fileId}`;
 
+/** Left out for roles without `budget.settings.read` (the workspace administrator). */
+const MONEY_SETTINGS = [
+  'skFundAmount',
+  'psLimitPercent',
+  'trainingLimitPercent',
+  'capitalOutlayMinimum',
+] as const;
+
 /** Workspace settings (PROJECT_PLAN.md §5.2). Budget limits are defaults to verify with DBM/DILG. */
 @Injectable()
 export class SettingsService {
@@ -16,7 +26,7 @@ export class SettingsService {
     private readonly audit: AuditService,
   ) {}
 
-  async get(barangayId: string) {
+  async get(barangayId: string, role: Role) {
     const barangay = await this.prisma.barangay.findUnique({
       where: { id: barangayId },
       select: {
@@ -48,8 +58,14 @@ export class SettingsService {
       },
       // Money and percentages as 2-decimal strings ("250000.50", "25.00").
       settings: Object.fromEntries(
-        Object.entries(settings).map(([key, value]) => [key, plainValue(value)]),
-      ) as Record<keyof typeof settings, unknown>,
+        Object.entries(settings)
+          .filter(
+            ([key]) =>
+              roleMay(role, 'budget.settings.read') ||
+              !(MONEY_SETTINGS as readonly string[]).includes(key),
+          )
+          .map(([key, value]) => [key, plainValue(value)]),
+      ) as Partial<Record<keyof typeof settings, unknown>>,
       seals: seals.map((s) => ({ ...s, url: sealUrl(s.fileId) })),
     };
   }
@@ -81,6 +97,6 @@ export class SettingsService {
         tx,
       );
     });
-    return this.get(barangayId);
+    return this.get(barangayId, actor.role);
   }
 }

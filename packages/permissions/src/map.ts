@@ -44,6 +44,11 @@ export const PERMISSIONS = {
       'Change workspace settings: the word for parts of the barangay, number formats and public contact details.',
     grants: [{ roles: ['WORKSPACE_ADMIN', 'SK_CHAIRPERSON'] }],
   },
+  'budget.settings.read': {
+    description:
+      'See the SK fund amount and the budget limits. Money settings: not for the workspace administrator.',
+    grants: [{ roles: ['SK_CHAIRPERSON', 'SK_SECRETARY', 'SK_TREASURER', 'SK_KAGAWAD'] }],
+  },
   'budget.settings.update': {
     description:
       'Change the fiscal year, the SK fund amount and the budget limits. Money settings: not for the workspace administrator.',

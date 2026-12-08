@@ -71,3 +71,14 @@ export function formatFileSize(bytes: number): string {
     ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
     : `${Math.max(1, Math.ceil(bytes / 1024))} KB`;
 }
+
+/**
+ * The first number of the year a workspace number format gives, e.g.
+ * `SK-RES-{YYYY}-{NNN}` → `SK-RES-2026-001`. A preview only; the API numbers records.
+ */
+export function sampleDocumentNumber(format: string, year: number): string {
+  return format
+    .replaceAll('{YYYY}', String(year))
+    .replaceAll('{YY}', String(year).slice(-2))
+    .replaceAll('{NNN}', '001');
+}

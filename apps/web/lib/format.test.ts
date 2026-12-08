@@ -1,4 +1,10 @@
-import { formatFileSize, formatManilaDateTime, formatManilaLongDate, formatPeso } from './format';
+import {
+  formatFileSize,
+  formatManilaDateTime,
+  formatManilaLongDate,
+  formatPeso,
+  sampleDocumentNumber,
+} from './format';
 
 describe('formatPeso', () => {
   it('writes pesos with a space, thousands separators and centavos', () => {
@@ -35,5 +41,13 @@ describe('formatFileSize', () => {
     expect(formatFileSize(200)).toBe('1 KB');
     expect(formatFileSize(820 * 1024)).toBe('820 KB');
     expect(formatFileSize(2.4 * 1024 * 1024)).toBe('2.4 MB');
+  });
+});
+
+describe('sampleDocumentNumber', () => {
+  it('fills in the year and the first running number', () => {
+    expect(sampleDocumentNumber('SK-RES-{YYYY}-{NNN}', 2026)).toBe('SK-RES-2026-001');
+    expect(sampleDocumentNumber('{YY}/{NNN}', 2026)).toBe('26/001');
+    expect(sampleDocumentNumber('No. {NNN}', 2027)).toBe('No. 001');
   });
 });

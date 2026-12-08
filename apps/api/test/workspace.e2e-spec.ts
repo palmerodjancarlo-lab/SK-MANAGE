@@ -320,6 +320,23 @@ describe('Workspaces', () => {
         .send({ skFundAmount: '250000.5' })
         .expect(200);
       expect(money.body.data.settings.skFundAmount).toBe('250000.50');
+
+      // The workspace administrator sees no money settings, even in a reply.
+      const asAdmin = await t
+        .http()
+        .get('/api/v1/workspace/settings')
+        .set(await ws.as('admin'))
+        .expect(200);
+      expect(asAdmin.body.data.settings).not.toHaveProperty('skFundAmount');
+      expect(asAdmin.body.data.settings).not.toHaveProperty('psLimitPercent');
+      expect(asAdmin.body.data.settings.fiscalYear).toEqual(expect.any(Number));
+      expect(ok.body.data.settings).not.toHaveProperty('capitalOutlayMinimum');
+      const asKagawad = await t
+        .http()
+        .get('/api/v1/workspace/settings')
+        .set(await ws.as('kagawad'))
+        .expect(200);
+      expect(asKagawad.body.data.settings.skFundAmount).toBe('250000.50');
       await t
         .http()
         .patch('/api/v1/workspace/settings')

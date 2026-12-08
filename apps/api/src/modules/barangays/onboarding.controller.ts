@@ -80,7 +80,17 @@ export class OnboardingController {
   @Permission('onboarding.review')
   @Get('admin/onboarding/:id')
   async get(@CurrentUser() actor: AuthUser, @Param('id') id: string) {
-    return { data: await this.onboarding.get(actor, id) };
+    return { data: await this.onboarding.detail(actor, id) };
+  }
+
+  @Permission('onboarding.review')
+  @Post('admin/onboarding/:id/resend-invite')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Send the approval invite again with a new link (the old link stops working).',
+  })
+  async resendInvite(@CurrentUser() actor: AuthUser, @Param('id') id: string) {
+    return { data: await this.onboarding.resendInvite(actor, id) };
   }
 
   @Permission('onboarding.review')

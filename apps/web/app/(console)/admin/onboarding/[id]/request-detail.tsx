@@ -8,6 +8,7 @@ import { ArrowLeft, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ApprovalInvite } from '@/components/approval-invite';
 import { PageSkeleton, Require } from '@/components/shell/require';
 import { RequestStamp } from '@/components/status';
 import { Button } from '@/components/ui/button';
@@ -79,7 +80,7 @@ function Details({ request }: { request: OnboardingRequestView }) {
     <dl className="border-rule bg-surface rounded-panel border px-4">
       <Item label="Barangay">{placeName(request.barangay)}</Item>
       <Item label="PSGC code">
-        <span className="figures">{request.barangay.psgcCode}</span>
+        <span className="mono-figures">{request.barangay.psgcCode}</span>
       </Item>
       <Item label="Requested by">
         {request.requesterName}, {POSITION_LABELS[request.position]}
@@ -89,11 +90,11 @@ function Details({ request }: { request: OnboardingRequestView }) {
       </Item>
       {request.requesterPhone && (
         <Item label="Mobile number">
-          <span className="figures">{formatPhMobile(request.requesterPhone)}</span>
+          <span className="mono-figures">{formatPhMobile(request.requesterPhone)}</span>
         </Item>
       )}
       <Item label="Received">
-        <span className="figures">{formatManilaDateTime(request.createdAt)}</span>
+        <span className="tabular-nums">{formatManilaDateTime(request.createdAt)}</span>
       </Item>
       <Item label="Message">
         {request.message ? (
@@ -104,7 +105,7 @@ function Details({ request }: { request: OnboardingRequestView }) {
       </Item>
       {request.reviewedAt && (
         <Item label={request.status === 'REJECTED' ? 'Rejected on' : 'Approved on'}>
-          <span className="figures">{formatManilaDate(request.reviewedAt)}</span>
+          <span className="tabular-nums">{formatManilaDate(request.reviewedAt)}</span>
         </Item>
       )}
       {request.reviewNote && (
@@ -123,8 +124,8 @@ function Approved({ result, email }: { result: ApprovalResult; email: string }) 
     </Notice>
   ) : (
     <Notice tone="warn" title="Workspace opened, but the invite email was not sent">
-      The invite exists, but the email to <strong>{email}</strong> could not be sent. Let the
-      requester know; sending it again from here comes in a later update.
+      The invite exists, but the email to <strong>{email}</strong> could not be sent. Use Send the
+      invite again below.
     </Notice>
   );
 }
@@ -187,6 +188,9 @@ function Request({ id }: { id: string }) {
             Details
           </h2>
           <Details request={r} />
+          {r.invite && (
+            <ApprovalInvite requestId={r.id} email={r.requesterEmail} invite={r.invite} />
+          )}
         </section>
       </div>
 

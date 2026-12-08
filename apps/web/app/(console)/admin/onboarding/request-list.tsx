@@ -45,7 +45,7 @@ const COLUMNS = [
   }),
   column.accessor('createdAt', {
     header: 'Received',
-    cell: ({ getValue }) => <span className="figures">{formatManilaDate(getValue())}</span>,
+    cell: ({ getValue }) => <span className="tabular-nums">{formatManilaDate(getValue())}</span>,
   }),
   column.accessor('status', {
     header: 'Status',
@@ -124,7 +124,7 @@ function Requests() {
             </span>
             <span className="text-ink-muted block text-xs">
               {r.barangay.municipality.name} · {r.requesterName} ·{' '}
-              <span className="figures">{formatManilaDate(r.createdAt)}</span>
+              <span className="tabular-nums">{formatManilaDate(r.createdAt)}</span>
             </span>
           </>
         )}

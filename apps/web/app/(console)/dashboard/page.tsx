@@ -103,7 +103,7 @@ function DoneSteps({ steps }: { steps: SetupStep[] }) {
           className="size-4 transition-transform group-open:rotate-90"
           strokeWidth={1.5}
         />
-        Done <span className="figures">· {steps.length}</span>
+        Done <span className="tabular-nums">· {steps.length}</span>
       </summary>
       <ul className="divide-rule divide-y pb-1">
         {steps.map((step) => (
@@ -149,7 +149,7 @@ function ActionNeeded({
           )}
         </div>
         {status && todo.length > 0 && (
-          <span className="figures text-ink-muted shrink-0 text-sm">{todo.length} to do</span>
+          <span className="text-ink-muted shrink-0 text-sm tabular-nums">{todo.length} to do</span>
         )}
       </div>
 

@@ -37,6 +37,20 @@ export interface OnboardingRequestView {
   barangay: PlaceView;
 }
 
+/** The invite an approval sent to the requester (detail views only). */
+export interface ApprovalInviteView {
+  id: string;
+  /** OPEN and EXPIRED can be sent again; ACCEPTED means the official signed up. */
+  state: 'OPEN' | 'EXPIRED' | 'ACCEPTED' | 'CANCELLED';
+  expiresAt: string;
+  acceptedAt: string | null;
+}
+
+/** GET /admin/onboarding/:id: the request and, once approved, its invite. */
+export interface OnboardingRequestDetail extends OnboardingRequestView {
+  invite: ApprovalInviteView | null;
+}
+
 export interface ApprovalResult {
   workspace: { id: string; slug: string };
   inviteId: string;
@@ -64,6 +78,25 @@ export interface WorkspaceView {
 export interface WorkspaceDetailView extends WorkspaceView {
   activeAccounts: number;
   activeOfficials: number;
+  /** The approved request that opened it, and its invite. */
+  onboarding: {
+    requestId: string;
+    requesterEmail: string;
+    invite: ApprovalInviteView | null;
+  } | null;
+}
+
+/** A super administrator or municipal admin (GET /admin/accounts). */
+export interface SystemAccountView {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: 'SUPER_ADMIN' | 'MUNICIPAL_ADMIN';
+  isActive: boolean;
+  lockedUntil: string | null;
+  createdAt: string;
+  municipality: { id: string; name: string; province: { name: string } | null } | null;
 }
 
 /** An open invite (not accepted, not cancelled, not expired). */
@@ -137,13 +170,16 @@ export function adminApi(client: ApiClient) {
     requests: (params: ListParams & { status?: OnboardingStatus }) =>
       get<ApiList<OnboardingRequestView>>(client, `/admin/onboarding${query({ ...params })}`),
     request: (id: string) =>
-      get<ApiItem<OnboardingRequestView>>(client, `/admin/onboarding/${id}`).then(data),
+      get<ApiItem<OnboardingRequestDetail>>(client, `/admin/onboarding/${id}`).then(data),
     /** The oath or appointment file; reviewers only, so it is fetched with the token. */
     proof: (id: string) => client.blob(`/admin/onboarding/${id}/proof`),
     approve: (id: string) =>
       send<ApiItem<ApprovalResult>>(client, 'POST', `/admin/onboarding/${id}/approve`).then(data),
     reject: (id: string, reason: string) =>
       send<void>(client, 'POST', `/admin/onboarding/${id}/reject`, { reason }),
+    /** A new link for the requester; the old one stops working. */
+    resendApprovalInvite: (id: string) =>
+      send<ApiItem<InviteSent>>(client, 'POST', `/admin/onboarding/${id}/resend-invite`).then(data),
 
     workspaces: (params: ListParams & { status?: WorkspaceStatus; municipalityId?: string }) =>
       get<ApiList<WorkspaceView>>(client, `/admin/workspaces${query({ ...params })}`),
@@ -158,6 +194,8 @@ export function adminApi(client: ApiClient) {
         reason,
       }).then(data),
 
+    accounts: (params: ListParams) =>
+      get<ApiList<SystemAccountView>>(client, `/admin/accounts${query({ ...params })}`),
     invites: () => get<ApiItem<InviteView[]>>(client, '/admin/invites').then(data),
     invite: (input: SystemInviteInput) =>
       send<ApiItem<InviteSent>>(client, 'POST', '/admin/invites', input).then(data),
@@ -178,5 +216,6 @@ export const adminKeys = {
   workspaces: (params: object) => ['admin', 'workspaces', params] as const,
   workspace: (id: string) => ['admin', 'workspace', id] as const,
   invites: ['admin', 'invites'] as const,
+  accounts: (params: object) => ['admin', 'accounts', params] as const,
   auditLogs: (params: object) => ['admin', 'audit-logs', params] as const,
 };

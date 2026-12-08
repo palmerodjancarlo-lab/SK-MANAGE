@@ -191,10 +191,10 @@ function Pager({ meta, onPage }: { meta: ListMeta; onPage: (page: number) => voi
       className="border-rule flex items-center justify-between gap-3 border-t px-4 py-2.5"
     >
       <p className="text-ink-muted text-sm">
-        <span className="figures">
+        <span className="tabular-nums">
           {first}–{last}
         </span>{' '}
-        of <span className="figures">{meta.total}</span>
+        of <span className="tabular-nums">{meta.total}</span>
       </p>
       {pages > 1 && (
         <div className="flex gap-2">

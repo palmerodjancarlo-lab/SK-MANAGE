@@ -38,7 +38,7 @@ const COLUMNS = [
     cell: ({ getValue }) => {
       const done = getValue();
       return done ? (
-        <span className="figures">Finished {formatManilaDate(done)}</span>
+        <span className="tabular-nums">Finished {formatManilaDate(done)}</span>
       ) : (
         <span className="text-ink-muted">Not finished</span>
       );

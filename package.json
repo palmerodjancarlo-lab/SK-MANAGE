@@ -13,7 +13,7 @@
     "lint": "turbo run lint --concurrency=2",
     "typecheck": "turbo run typecheck --concurrency=2",
     "test": "turbo run test --concurrency=2",
-    "check": "turbo run lint typecheck test build --concurrency=2",
+    "check": "node scripts/check.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @esk/db run generate",

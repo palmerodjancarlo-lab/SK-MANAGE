@@ -1,4 +1,4 @@
-import { formatManilaDateTime, formatManilaLongDate, formatPeso } from './format';
+import { formatFileSize, formatManilaDateTime, formatManilaLongDate, formatPeso } from './format';
 
 describe('formatPeso', () => {
   it('writes pesos with a space, thousands separators and centavos', () => {
@@ -27,5 +27,13 @@ describe('formatManilaLongDate', () => {
   it('names the day in Manila', () => {
     // 17:00 UTC on Dec 7 is already Tuesday, Dec 8 in Manila.
     expect(formatManilaLongDate('2026-12-07T17:00:00Z')).toBe('Tuesday, December 8, 2026');
+  });
+});
+
+describe('formatFileSize', () => {
+  it('shows KB under a megabyte and MB with one decimal above', () => {
+    expect(formatFileSize(200)).toBe('1 KB');
+    expect(formatFileSize(820 * 1024)).toBe('820 KB');
+    expect(formatFileSize(2.4 * 1024 * 1024)).toBe('2.4 MB');
   });
 });

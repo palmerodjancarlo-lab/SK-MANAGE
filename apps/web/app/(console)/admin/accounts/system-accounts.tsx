@@ -1,19 +1,20 @@
 'use client';
 
-import { adminKeys, type InviteView } from '@esk/api-client';
+import { adminKeys, type InviteView, type SystemAccountView } from '@esk/api-client';
 import { ROLE_LABELS } from '@esk/types';
 import { systemInviteSchema } from '@esk/validation';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { PlacePicker, type PlaceChoice } from '@/components/place-picker';
 import { Require } from '@/components/shell/require';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { EmptyState } from '@/components/ui/data-table';
+import { columnsFor, DataTable, EmptyState } from '@/components/ui/data-table';
 import { Field } from '@/components/ui/field';
 import { Input, Select } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { PageHeader } from '@/components/ui/page-header';
+import { Stamp } from '@/components/ui/stamp';
 import { admin } from '@/lib/api';
 import { formatManilaDate } from '@/lib/format';
 import { applyApiErrors, errorMessage, useZodForm } from '@/lib/forms';
@@ -139,7 +140,7 @@ function InviteRow({ invite, onSent }: { invite: InviteView; onSent: (sent: Sent
         <p className="text-ink-muted text-xs">
           {name && <>{invite.email} · </>}
           {ROLE_LABELS[invite.role]} · link works until{' '}
-          <span className="figures">{formatManilaDate(invite.expiresAt)}</span>
+          <span className="tabular-nums">{formatManilaDate(invite.expiresAt)}</span>
         </p>
         {resend.isError && (
           <p className="text-danger mt-1 text-xs" role="alert">
@@ -222,14 +223,99 @@ function OpenInvites({ onSent }: { onSent: (sent: Sent) => void }) {
   );
 }
 
+const column = columnsFor<SystemAccountView>();
+
+function status(account: SystemAccountView) {
+  if (!account.isActive) return <Stamp tone="neutral">Inactive</Stamp>;
+  if (account.lockedUntil && new Date(account.lockedUntil) > new Date()) {
+    return <Stamp tone="warn">Locked</Stamp>;
+  }
+  return <Stamp tone="ok">Active</Stamp>;
+}
+
+const scope = (account: SystemAccountView) =>
+  account.municipality
+    ? [account.municipality.name, account.municipality.province?.name].filter(Boolean).join(', ')
+    : 'Every workspace';
+
+const COLUMNS = [
+  column.accessor('lastName', {
+    header: 'Name',
+    cell: ({ row }) => (
+      <>
+        <span className="block font-medium">
+          {row.original.firstName} {row.original.lastName}
+        </span>
+        <span className="text-ink-muted block text-xs wrap-break-word">{row.original.email}</span>
+      </>
+    ),
+  }),
+  column.accessor('role', {
+    header: 'Role',
+    cell: ({ row }) => (
+      <>
+        <span className="block">{ROLE_LABELS[row.original.role]}</span>
+        <span className="text-ink-muted block text-xs">{scope(row.original)}</span>
+      </>
+    ),
+  }),
+  column.accessor('createdAt', {
+    header: 'Since',
+    cell: ({ getValue }) => <span className="tabular-nums">{formatManilaDate(getValue())}</span>,
+  }),
+  column.display({ id: 'status', header: 'Status', cell: ({ row }) => status(row.original) }),
+];
+
+/** Who has a system account now (the invites below are people still to sign up). */
+function People() {
+  const [page, setPage] = useState(1);
+  const params = { page };
+  const list = useQuery({
+    queryKey: adminKeys.accounts(params),
+    queryFn: () => admin.accounts(params),
+    placeholderData: keepPreviousData,
+  });
+  return (
+    <section aria-labelledby="people" className="mb-8">
+      <h2 id="people" className="mb-3 text-base">
+        People with a system account
+      </h2>
+      <DataTable
+        label="Super administrators and municipal administrators"
+        columns={COLUMNS}
+        rows={list.data?.data}
+        meta={list.data?.meta}
+        loading={list.isPending}
+        error={list.error}
+        onPage={setPage}
+        phoneRow={(a) => (
+          <>
+            <span className="flex items-start justify-between gap-2">
+              <span className="text-sm font-medium">
+                {a.firstName} {a.lastName}
+              </span>
+              {status(a)}
+            </span>
+            <span className="text-ink-muted block text-xs">
+              {ROLE_LABELS[a.role]} · {scope(a)}
+            </span>
+          </>
+        )}
+        empty={<EmptyState title="No system accounts yet." />}
+      />
+    </section>
+  );
+}
+
 function Accounts() {
   const [sent, setSent] = useState<Sent | null>(null);
   return (
     <>
       <PageHeader
         title="System accounts"
-        description="Invite super administrators and municipal administrators. Officials are invited from their own workspace's Accounts page."
+        description="Super administrators and municipal administrators: who has an account, and invites for new ones. Officials are invited from their own workspace's Accounts page."
       />
+      <People />
       {sent && (
         <div className="mb-6">
           <SentNotice sent={sent} />

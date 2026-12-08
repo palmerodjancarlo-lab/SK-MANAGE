@@ -4,6 +4,7 @@ import { workspaceKeys, type SealView } from '@esk/api-client';
 import { roleMay } from '@esk/permissions';
 import { ROLE_LABELS, type Me } from '@esk/types';
 import { useQuery } from '@tanstack/react-query';
+import Image from 'next/image';
 import { workspace } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
@@ -68,14 +69,25 @@ export function WorkspaceIdentity({ user, compact = false }: { user: Me; compact
   const b = user.barangay;
 
   if (!b) {
+    // Administrators work across workspaces: the app's own logo, as on the public pages.
     return (
-      <div className="min-w-0">
-        <p className="truncate text-sm font-semibold">e-SK Manage</p>
-        <p className="text-ink-muted truncate text-xs">
-          {user.role === 'MUNICIPAL_ADMIN' && user.municipality
-            ? `${ROLE_LABELS[user.role]} · ${user.municipality.name}`
-            : ROLE_LABELS[user.role]}
-        </p>
+      <div className="flex min-w-0 items-center gap-2.5">
+        <Image
+          src="/brand/sk-logo.svg"
+          alt=""
+          width={compact ? 28 : 36}
+          height={compact ? 28 : 36}
+          className="shrink-0"
+          priority
+        />
+        <div className="min-w-0">
+          <p className="truncate text-sm leading-tight font-semibold">e-SK Manage</p>
+          <p className="text-ink-muted truncate text-xs">
+            {user.role === 'MUNICIPAL_ADMIN' && user.municipality
+              ? `${ROLE_LABELS[user.role]} · ${user.municipality.name}`
+              : ROLE_LABELS[user.role]}
+          </p>
+        </div>
       </div>
     );
   }

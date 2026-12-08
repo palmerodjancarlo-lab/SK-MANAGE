@@ -21,6 +21,14 @@ import { listResponse, pageArgs } from '../../common/http/paginate.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { InvitesService } from '../users/invites.service.js';
 
+/** OPEN: can be accepted. EXPIRED and OPEN can be sent again; ACCEPTED is done. */
+export interface ApprovalInvite {
+  id: string;
+  state: 'OPEN' | 'EXPIRED' | 'ACCEPTED' | 'CANCELLED';
+  expiresAt: Date;
+  acceptedAt: Date | null;
+}
+
 const requestInclude = {
   barangay: {
     select: {
@@ -166,6 +174,52 @@ export class OnboardingService {
     if (scope && request.municipalityId !== scope)
       throw new ForbiddenException(MESSAGES.onboarding.otherMunicipality);
     return request;
+  }
+
+  /** The request with the state of the invite its approval sent. */
+  async detail(actor: AuthUser, id: string) {
+    const request = await this.get(actor, id);
+    return { ...request, invite: await this.inviteFor(request) };
+  }
+
+  /**
+   * The invite an approval sent to the requester: the newest one for that email in
+   * the workspace (sending it again replaces the old link). Null until approved.
+   */
+  async inviteFor(request: {
+    status: string;
+    barangayId: string;
+    requesterEmail: string;
+  }): Promise<ApprovalInvite | null> {
+    if (request.status !== 'APPROVED') return null;
+    const invite = await this.prisma.invite.findFirst({
+      where: { barangayId: request.barangayId, email: request.requesterEmail },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, expiresAt: true, acceptedAt: true, revokedAt: true },
+    });
+    if (!invite) return null;
+    const state = invite.acceptedAt
+      ? 'ACCEPTED'
+      : invite.revokedAt
+        ? 'CANCELLED'
+        : invite.expiresAt <= new Date()
+          ? 'EXPIRED'
+          : 'OPEN';
+    return { id: invite.id, state, expiresAt: invite.expiresAt, acceptedAt: invite.acceptedAt };
+  }
+
+  /** A new link for the requester when the first email failed or the link ran out. */
+  async resendInvite(actor: AuthUser, id: string) {
+    const request = await this.get(actor, id);
+    if (request.status !== 'APPROVED') throw new ConflictException(MESSAGES.onboarding.notApproved);
+    const invite = await this.inviteFor(request);
+    if (invite?.state === 'ACCEPTED') {
+      throw new ConflictException(MESSAGES.onboarding.alreadySignedUp);
+    }
+    if (!invite || invite.state === 'CANCELLED') {
+      throw new ConflictException(MESSAGES.users.inviteNotOpen);
+    }
+    return this.invites.resend(invite.id, actor, { barangayId: request.barangayId });
   }
 
   async proof(actor: AuthUser, id: string) {

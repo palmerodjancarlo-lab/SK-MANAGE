@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "nest build",
+    "build:check": "tsc -p tsconfig.build.json --outDir .check/dist --tsBuildInfoFile .check/tsconfig.build.tsbuildinfo",
     "dev": "nest start --watch --preserveWatchOutput",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",

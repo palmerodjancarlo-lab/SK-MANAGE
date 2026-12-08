@@ -71,7 +71,7 @@ function ResetWithCode({ email, onRestart }: { email: string; onRestart: () => v
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={6}
-          className="figures tracking-[0.3em]"
+          className="mono-figures tracking-[0.3em]"
           {...form.register('code')}
         />
       </Field>

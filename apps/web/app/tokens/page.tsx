@@ -47,7 +47,7 @@ const TYPE = [
   { cls: 'text-xs', size: '12', sample: 'Meta lines, stamps and footnotes.' },
 ] as const;
 
-// Sample figures for checking the ledger layout; not real records.
+// Sample mono-figures for checking the ledger layout; not real records.
 const LEDGER = [
   {
     code: 'ABYIP-2027-01',
@@ -134,10 +134,10 @@ export default function TokensPage() {
                         aria-hidden
                         className={`rounded-stamp border-rule size-6 shrink-0 border ${c.swatch}`}
                       />
-                      <code className="figures">{c.token}</code>
+                      <code className="mono-figures">{c.token}</code>
                     </span>
                   </td>
-                  <td className="figures text-ink-muted px-4 py-2">{c.hex}</td>
+                  <td className="mono-figures text-ink-muted px-4 py-2">{c.hex}</td>
                   <td className="px-4 py-2">{c.use}</td>
                 </tr>
               ))}
@@ -150,16 +150,18 @@ export default function TokensPage() {
         <div className="divide-rule rounded-panel border-rule bg-surface divide-y border">
           {TYPE.map((t) => (
             <div key={t.cls} className="flex items-baseline gap-4 px-4 py-3">
-              <span className="figures text-ink-muted w-10 shrink-0 text-xs">{t.size}</span>
+              <span className="mono-figures text-ink-muted w-10 shrink-0 text-xs">{t.size}</span>
               <span className={t.cls}>{t.sample}</span>
             </div>
           ))}
           <div className="flex items-baseline gap-4 px-4 py-3">
-            <span className="figures text-ink-muted w-10 shrink-0 text-xs">mono</span>
-            <span className="figures">{formatPeso(152400)} · SK-RES-2026-014 · PRJ-2026-031</span>
+            <span className="mono-figures text-ink-muted w-10 shrink-0 text-xs">mono</span>
+            <span className="mono-figures">
+              {formatPeso(152400)} · SK-RES-2026-014 · PRJ-2026-031
+            </span>
           </div>
           <div className="flex items-baseline gap-4 px-4 py-3">
-            <span className="figures text-ink-muted w-10 shrink-0 text-xs">serif</span>
+            <span className="mono-figures text-ink-muted w-10 shrink-0 text-xs">serif</span>
             <span className="font-serif text-lg">Annual Barangay Youth Investment Program</span>
           </div>
         </div>
@@ -224,12 +226,16 @@ export default function TokensPage() {
                 const nearLimit = remaining / row.allocated < 0.05;
                 return (
                   <tr key={row.code} className="border-rule border-t">
-                    <td className="figures text-ink-muted px-4 py-2">{row.code}</td>
+                    <td className="mono-figures text-ink-muted px-4 py-2">{row.code}</td>
                     <td className="px-4 py-2">{row.item}</td>
-                    <td className="figures px-4 py-2">{row.cls}</td>
-                    <td className="figures px-4 py-2 text-right">{formatPeso(row.allocated)}</td>
-                    <td className="figures px-4 py-2 text-right">{formatPeso(row.spent)}</td>
-                    <td className={`figures px-4 py-2 text-right ${nearLimit ? 'text-warn' : ''}`}>
+                    <td className="mono-figures px-4 py-2">{row.cls}</td>
+                    <td className="mono-figures px-4 py-2 text-right">
+                      {formatPeso(row.allocated)}
+                    </td>
+                    <td className="mono-figures px-4 py-2 text-right">{formatPeso(row.spent)}</td>
+                    <td
+                      className={`mono-figures px-4 py-2 text-right ${nearLimit ? 'text-warn' : ''}`}
+                    >
                       {formatPeso(remaining)}
                     </td>
                   </tr>
@@ -241,9 +247,11 @@ export default function TokensPage() {
                 <th scope="row" colSpan={3} className="px-4 py-2 text-left">
                   Total
                 </th>
-                <td className="figures px-4 py-2 text-right">{formatPeso(totals.allocated)}</td>
-                <td className="figures px-4 py-2 text-right">{formatPeso(totals.spent)}</td>
-                <td className="figures px-4 py-2 text-right">
+                <td className="mono-figures px-4 py-2 text-right">
+                  {formatPeso(totals.allocated)}
+                </td>
+                <td className="mono-figures px-4 py-2 text-right">{formatPeso(totals.spent)}</td>
+                <td className="mono-figures px-4 py-2 text-right">
                   {formatPeso(totals.allocated - totals.spent)}
                 </td>
               </tr>

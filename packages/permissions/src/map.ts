@@ -27,6 +27,10 @@ export const PERMISSIONS = {
     description: 'Invite super administrators and municipal admins.',
     grants: [{ roles: ['SUPER_ADMIN'] }],
   },
+  'system-users.read': {
+    description: 'See the super administrators and municipal admins who have accounts.',
+    grants: [{ roles: ['SUPER_ADMIN'] }],
+  },
   'workspace.read': {
     description: 'See the workspace: settings, seals, lists, committees and the council.',
     grants: [

@@ -32,6 +32,11 @@
       "env": ["NEXT_PUBLIC_*", "API_PROXY_URL"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
+    "build:check": {
+      "dependsOn": ["^build", "generate"],
+      "env": ["NEXT_PUBLIC_*", "API_PROXY_URL"],
+      "outputs": [".check/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
+    },
     "dev": {
       "dependsOn": ["^build", "generate"],
       "cache": false,
@@ -45,10 +50,6 @@
     },
     "test": {
       "dependsOn": ["^build", "generate"],
-      "outputs": ["coverage/**"]
-    },
-    "@esk/web#test": {
-      "dependsOn": ["^build", "build"],
       "outputs": ["coverage/**"]
     },
     "test:int": {

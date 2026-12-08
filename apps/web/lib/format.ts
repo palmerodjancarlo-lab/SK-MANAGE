@@ -64,3 +64,10 @@ export function placeName(b: {
     .filter(Boolean)
     .join(', ');
 }
+
+/** A file's size for people: `820 KB`, `2.4 MB`. */
+export function formatFileSize(bytes: number): string {
+  return bytes >= 1024 * 1024
+    ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
+    : `${Math.max(1, Math.ceil(bytes / 1024))} KB`;
+}

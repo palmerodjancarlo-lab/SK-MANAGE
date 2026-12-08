@@ -58,7 +58,7 @@ function Waiting() {
         </h2>
         {total > 0 && (
           <span className="text-ink-muted shrink-0 text-sm">
-            <span className="figures">{total}</span> waiting
+            <span className="tabular-nums">{total}</span> waiting
           </span>
         )}
       </div>
@@ -97,7 +97,7 @@ function Waiting() {
       {total > WAITING.limit && (
         <div className="border-rule border-t px-4 py-3 text-sm sm:px-5">
           <Link href="/admin/onboarding">
-            See all <span className="figures">{total}</span> requests for review
+            See all <span className="tabular-nums">{total}</span> requests for review
           </Link>
         </div>
       )}
@@ -118,12 +118,12 @@ function WorkspaceCounts() {
   if (!active.data || !suspended.data) return null;
   return (
     <p className="text-ink-muted mt-6 text-sm">
-      <span className="figures text-ink">{active.data.meta.total}</span> active{' '}
+      <span className="text-ink tabular-nums">{active.data.meta.total}</span> active{' '}
       {active.data.meta.total === 1 ? 'workspace' : 'workspaces'}
       {suspended.data.meta.total > 0 && (
         <>
           {' · '}
-          <span className="figures text-ink">{suspended.data.meta.total}</span> suspended
+          <span className="text-ink tabular-nums">{suspended.data.meta.total}</span> suspended
         </>
       )}
       {' · '}

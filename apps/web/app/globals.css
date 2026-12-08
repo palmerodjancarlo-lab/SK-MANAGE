@@ -114,8 +114,12 @@
   }
 }
 
-/* Money, reference codes and every figure in a table: mono with tabular figures. */
-@utility figures {
+/*
+ * Mono only for what people copy or compare character by character: money,
+ * reference codes, PSGC codes, ID numbers and mobile numbers. Dates, times and
+ * counts stay in Plex Sans with `tabular-nums` (decided 2026-12-08).
+ */
+@utility mono-figures {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-feature-settings:

@@ -66,7 +66,7 @@ export function ApiStatus() {
           {isPending ? (
             <SkeletonBar />
           ) : (
-            <span className="figures">{formatManilaDateTime(data?.time ?? new Date())}</span>
+            <span className="tabular-nums">{formatManilaDateTime(data?.time ?? new Date())}</span>
           )}
         </Row>
       </dl>

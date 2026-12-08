@@ -8,6 +8,7 @@ import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
+import { ApprovalInvite } from '@/components/approval-invite';
 import { PageSkeleton, Require } from '@/components/shell/require';
 import { WorkspaceStamp } from '@/components/status';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,7 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
 function Figure({ value, label }: { value: number; label: string }) {
   return (
     <div className="border-rule bg-surface rounded-panel border px-4 py-3">
-      <p className="figures text-xl">{value}</p>
+      <p className="text-xl tabular-nums">{value}</p>
       <p className="text-ink-muted text-sm">{label}</p>
     </div>
   );
@@ -139,24 +140,40 @@ function Workspace({ id, user }: { id: string; user: Me }) {
         </h2>
         <dl className="border-rule bg-surface rounded-panel border px-4">
           <Item label="PSGC code">
-            <span className="figures">{w.psgcCode}</span>
+            <span className="mono-figures">{w.psgcCode}</span>
           </Item>
           <Item label="Web address name">
-            {w.slug ? <span className="figures">{w.slug}</span> : '—'}
+            {w.slug ? <span className="mono-figures">{w.slug}</span> : '—'}
           </Item>
           <Item label="Opened">
-            <span className="figures">{formatManilaDate(w.createdAt)}</span>
+            <span className="tabular-nums">{formatManilaDate(w.createdAt)}</span>
           </Item>
           <Item label="Setup">
             {w.setupCompletedAt ? (
-              <span className="figures">Finished {formatManilaDate(w.setupCompletedAt)}</span>
+              <span className="tabular-nums">Finished {formatManilaDate(w.setupCompletedAt)}</span>
             ) : (
               <span className="text-ink-muted">Not finished yet</span>
             )}
           </Item>
         </dl>
-        {roleMay(user.role, 'system-audit-logs.read') && (
+        {w.onboarding?.invite && w.onboarding.invite.state !== 'ACCEPTED' && (
+          <div className="mt-6">
+            <ApprovalInvite
+              requestId={w.onboarding.requestId}
+              email={w.onboarding.requesterEmail}
+              invite={w.onboarding.invite}
+            />
+          </div>
+        )}
+        {w.onboarding && (
           <p className="mt-4 text-sm">
+            <Link href={`/admin/onboarding/${w.onboarding.requestId}`}>
+              See the request that opened this workspace
+            </Link>
+          </p>
+        )}
+        {roleMay(user.role, 'system-audit-logs.read') && (
+          <p className="mt-2 text-sm">
             <Link href={`/admin/audit-logs?barangayId=${w.id}`}>
               See this workspace&apos;s Audit Logs
             </Link>

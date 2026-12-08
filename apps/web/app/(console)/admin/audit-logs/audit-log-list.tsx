@@ -25,7 +25,7 @@ const COLUMNS = [
   column.accessor('createdAt', {
     header: 'When',
     cell: ({ getValue }) => (
-      <span className="figures whitespace-nowrap">{formatManilaDateTime(getValue())}</span>
+      <span className="whitespace-nowrap tabular-nums">{formatManilaDateTime(getValue())}</span>
     ),
   }),
   column.accessor('action', {
@@ -66,7 +66,7 @@ function Where({ log }: { log: AuditLogView }) {
 function Json({ value }: { value: unknown }) {
   if (value == null) return <span className="text-ink-muted">Nothing recorded</span>;
   return (
-    <pre className="border-rule bg-paper rounded-control figures max-h-64 overflow-auto border p-3 text-xs whitespace-pre-wrap">
+    <pre className="border-rule bg-paper rounded-control mono-figures max-h-64 overflow-auto border p-3 text-xs whitespace-pre-wrap">
       {JSON.stringify(value, null, 2)}
     </pre>
   );
@@ -97,13 +97,13 @@ function Entry({ log, onClose }: { log: AuditLogView | null; onClose: () => void
               {log.actor && <span className="text-ink-muted"> · {log.actor.email}</span>}
             </Item>
             <Item label="Record">
-              <span className="figures">
+              <span className="mono-figures">
                 {log.entity}
                 {log.entityId && ` ${log.entityId}`}
               </span>
             </Item>
             <Item label="Action code">
-              <span className="figures">{log.action}</span>
+              <span className="mono-figures">{log.action}</span>
             </Item>
             <Item label="Before">
               <Json value={log.before} />
@@ -113,7 +113,7 @@ function Entry({ log, onClose }: { log: AuditLogView | null; onClose: () => void
             </Item>
             {(log.ip || log.userAgent) && (
               <Item label="From">
-                {log.ip && <span className="figures">{log.ip}</span>}
+                {log.ip && <span className="mono-figures">{log.ip}</span>}
                 {log.userAgent && (
                   <span className="text-ink-muted block text-xs">{log.userAgent}</span>
                 )}
@@ -206,7 +206,8 @@ function Logs() {
           <>
             <span className="block text-sm font-medium">{actionLabel(log.action)}</span>
             <span className="text-ink-muted block text-xs">
-              {who(log)} · <span className="figures">{formatManilaDateTime(log.createdAt)}</span>
+              {who(log)} ·{' '}
+              <span className="tabular-nums">{formatManilaDateTime(log.createdAt)}</span>
             </span>
           </>
         )}

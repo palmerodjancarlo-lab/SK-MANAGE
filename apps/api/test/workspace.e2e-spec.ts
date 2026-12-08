@@ -179,6 +179,74 @@ describe('Workspaces', () => {
       await t.http().post(`/api/v1/admin/onboarding/${id}/approve`).set(admin).expect(409);
     });
 
+    it('sends the approval invite again with a new link until the official signs up', async () => {
+      const { barangay } = freeBarangay();
+      const email = `resend${++n}@ws.test`;
+      const created = await submit(barangay.id, email).expect(201);
+      const admin = await bearer(superAdmin());
+      const id = created.body.data.id as string;
+      const resend = () => t.http().post(`/api/v1/admin/onboarding/${id}/resend-invite`).set(admin);
+      const tokenSentTo = () => {
+        const mail = [...t.emails]
+          .reverse()
+          .find((e) => e.to === email && e.text.includes('/invite/'))!;
+        return decodeURIComponent(mail.text.match(/\/invite\/(\S+)/)![1]!);
+      };
+
+      // Nothing to send before approval.
+      await resend().expect(409);
+      await t.http().post(`/api/v1/admin/onboarding/${id}/approve`).set(admin).expect(200);
+      const first = tokenSentTo();
+      const detail = await t.http().get(`/api/v1/admin/onboarding/${id}`).set(admin).expect(200);
+      expect(detail.body.data.invite).toMatchObject({ state: 'OPEN' });
+
+      const again = await resend().expect(200);
+      expect(again.body.data.emailSent).toBe(true);
+      const second = tokenSentTo();
+      expect(second).not.toBe(first);
+      const workspace = await t
+        .http()
+        .get(`/api/v1/admin/workspaces/${barangay.id}`)
+        .set(admin)
+        .expect(200);
+      expect(workspace.body.data.onboarding).toMatchObject({
+        requestId: id,
+        invite: { id: again.body.data.id, state: 'OPEN' },
+      });
+
+      // The old link stops working; the new one creates the account.
+      const accept = (token: string) =>
+        t.http().post('/api/v1/auth/invites/accept').send({
+          token,
+          firstName: 'Ana',
+          lastName: 'Reyes',
+          password: 'a strong chair password',
+        });
+      await accept(first).expect(404);
+      await accept(second).expect(200);
+      const done = await t.http().get(`/api/v1/admin/onboarding/${id}`).set(admin).expect(200);
+      expect(done.body.data.invite).toMatchObject({ state: 'ACCEPTED' });
+      await resend().expect(409);
+    });
+
+    it('lists the super and municipal administrators to super administrators only', async () => {
+      const res = await t
+        .http()
+        .get('/api/v1/admin/accounts')
+        .set(await bearer(superAdmin()))
+        .expect(200);
+      const roles = (res.body.data as Row[]).map((u) => u.role);
+      expect(roles.length).toBeGreaterThan(0);
+      expect(roles.every((r) => r === 'SUPER_ADMIN' || r === 'MUNICIPAL_ADMIN')).toBe(true);
+      expect(res.body.data[0]).not.toHaveProperty('passwordHash');
+      const a = await workspace();
+      await t
+        .http()
+        .get('/api/v1/admin/accounts')
+        .set(await a.as('chair'))
+        .expect(403);
+    });
+
     it('rejection frees the barangay and tells the requester why', async () => {
       const { barangay } = freeBarangay();
       const email = `rej${++n}@ws.test`;

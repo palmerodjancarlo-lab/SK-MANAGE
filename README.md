@@ -95,7 +95,7 @@ Shared packages are compiled to `dist/` and must be built before the apps; `turb
 | `pnpm build` | Build every package and app |
 | `pnpm test` | Run all tests (Vitest) |
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript across the repo |
-| `pnpm check` | Lint, typecheck, test and build everything (run before committing) |
+| `pnpm check` | Lint, typecheck, test and build everything (run before committing). Safe while `pnpm dev` runs: the API compiles to `apps/api/.check/`, and `next build` never touches `next dev`'s `.next/dev` |
 | `pnpm format` | Format with Prettier |
 | `pnpm db:migrate` | Create and apply a migration after editing `packages/db/prisma/schema.prisma` |
 | `pnpm db:seed` | Load locations and the sample workspace (safe to run again) |

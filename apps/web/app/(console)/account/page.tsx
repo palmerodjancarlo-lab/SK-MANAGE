@@ -137,7 +137,7 @@ function CodeForm({
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={6}
-          className="figures tracking-[0.3em]"
+          className="mono-figures tracking-[0.3em]"
           {...form.register('code')}
         />
       </Field>

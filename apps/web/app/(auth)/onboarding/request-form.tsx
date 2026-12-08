@@ -2,12 +2,12 @@
 
 import { OFFICIAL_POSITIONS, POSITION_LABELS } from '@esk/types';
 import { onboardingRequestSchema, PROOF_LIMIT, uploadProblem } from '@esk/validation';
-import { FileText } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { PlacePicker, type PlaceChoice } from '@/components/place-picker';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { FileDrop } from '@/components/ui/file-drop';
 import { Input, MobileNumberInput, Select, Textarea } from '@/components/ui/input';
 import { Notice } from '@/components/ui/notice';
 import { publicData } from '@/lib/api';
@@ -25,9 +25,6 @@ function Part({ title, hint, children }: { title: string; hint?: string; childre
     </fieldset>
   );
 }
-
-const kb = (bytes: number) =>
-  bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`;
 
 /** The request to open a workspace (PROJECT_PLAN.md §5.0 onboarding flow). */
 export function RequestForm() {
@@ -160,27 +157,19 @@ export function RequestForm() {
       >
         <Field
           label="Proof file"
-          hint={`${PROOF_LIMIT.typesLabel}, up to ${PROOF_LIMIT.sizeLabel}. A clear phone photo is fine.`}
+          hint="A clear phone photo is fine."
           error={proofError ?? undefined}
         >
-          <input
-            type="file"
-            accept={PROOF_LIMIT.types.join(',')}
-            onChange={(e) => {
-              const file = e.target.files?.[0] ?? null;
+          <FileDrop
+            limit={PROOF_LIMIT}
+            file={proof}
+            onChange={(file) => {
               setProof(file);
               setProofError(file ? uploadProblem(file, PROOF_LIMIT) : null);
             }}
-            className="rounded-control border-rule-strong bg-surface text-ink file:rounded-control file:border-rule-strong file:bg-paper file:text-ink hover:file:bg-rule/50 block w-full border p-1.5 text-sm file:mr-3 file:h-9 file:border file:px-3 file:text-sm file:font-medium"
+            disabled={isSubmitting}
           />
         </Field>
-        {proof && !proofError && (
-          <p className="text-ink-muted flex items-center gap-2 text-sm">
-            <FileText aria-hidden className="size-4" strokeWidth={1.5} />
-            <span className="truncate">{proof.name}</span>
-            <span className="figures shrink-0">{kb(proof.size)}</span>
-          </p>
-        )}
         <Field
           label="Message to the reviewer"
           optional

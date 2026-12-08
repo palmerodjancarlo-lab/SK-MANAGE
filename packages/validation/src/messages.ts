@@ -62,6 +62,8 @@ export const MESSAGES = {
       "The requester's email already has an account. Ask them to use another email, or reject the request with that reason.",
     proofRequired: 'Attach proof, such as the oath of office or appointment, as a PDF or a photo.',
     chooseBarangay: 'Choose the barangay.',
+    notApproved: 'Only an approved request has an invite to send.',
+    alreadySignedUp: 'The official already signed up with this invite. There is nothing to send.',
   },
   files: {
     missing: 'Choose a file to upload.',

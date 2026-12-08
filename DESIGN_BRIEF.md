@@ -64,7 +64,7 @@ Built on paper and ink, with one strong accent. Use the accent sparingly.
 
 ### Typography
 - **UI:** IBM Plex Sans (clear, civic, handles Filipino text well)
-- **Numbers, reference codes, money:** IBM Plex Mono with tabular figures (`₱ 152,400.00`, `SK-RES-2026-014`)
+- **Money, reference codes, PSGC codes, ID numbers, mobile numbers:** IBM Plex Mono with tabular figures (`₱ 152,400.00`, `SK-RES-2026-014`, `0917 123 4567`). **Dates, times and counts** stay in IBM Plex Sans with tabular figures (`Dec 8, 2026, 4:40 PM`, `2 to do`). Decided 2026-12-08.
 - **Headings on printouts and the public page:** a serif such as Source Serif 4, to give an official-document feel
 - Type scale: 12 / 14 / 16 / 20 / 24 / 32. Body text is 14–16px. Line height 1.5.
 

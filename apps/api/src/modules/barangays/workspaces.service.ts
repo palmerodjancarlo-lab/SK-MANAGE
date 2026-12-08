@@ -11,6 +11,7 @@ import type { AuthUser } from '../../common/auth/auth-user.js';
 import { AuditService } from '../../common/audit/audit.service.js';
 import { contains, listResponse, pageArgs } from '../../common/http/paginate.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { OnboardingService } from './onboarding.service.js';
 
 const workspaceSelect = {
   id: true,
@@ -36,6 +37,7 @@ export class WorkspacesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly onboarding: OnboardingService,
   ) {}
 
   async list(actor: AuthUser, query: z.output<typeof workspaceListQuerySchema>) {
@@ -68,13 +70,30 @@ export class WorkspacesService {
     if (actor.role === 'MUNICIPAL_ADMIN' && workspace.municipality.id !== actor.municipalityId) {
       throw new ForbiddenException(MESSAGES.onboarding.otherMunicipality);
     }
-    const [accounts, officials] = await Promise.all([
+    const [accounts, officials, request] = await Promise.all([
       this.prisma.user.count({ where: { barangayId: id, isActive: true, archivedAt: null } }),
       this.prisma.councilOfficial.count({
         where: { barangayId: id, endedOn: null, term: { status: 'ACTIVE' } },
       }),
+      this.prisma.onboardingRequest.findFirst({
+        where: { barangayId: id, status: 'APPROVED' },
+        orderBy: { reviewedAt: 'desc' },
+        select: { id: true, status: true, barangayId: true, requesterEmail: true },
+      }),
     ]);
-    return { ...workspace, activeAccounts: accounts, activeOfficials: officials };
+    return {
+      ...workspace,
+      activeAccounts: accounts,
+      activeOfficials: officials,
+      // The request that opened it, and whether its invite was accepted.
+      onboarding: request
+        ? {
+            requestId: request.id,
+            requesterEmail: request.requesterEmail,
+            invite: await this.onboarding.inviteFor(request),
+          }
+        : null,
+    };
   }
 
   /** Suspended workspaces are refused on every request until made active again. */

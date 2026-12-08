@@ -9,10 +9,11 @@
   },
   "scripts": {
     "dev": "turbo run dev",
-    "build": "turbo run build",
-    "lint": "turbo run lint",
-    "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
+    "build": "turbo run build --concurrency=2",
+    "lint": "turbo run lint --concurrency=2",
+    "typecheck": "turbo run typecheck --concurrency=2",
+    "test": "turbo run test --concurrency=2",
+    "check": "turbo run lint typecheck test build --concurrency=2",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @esk/db run generate",
@@ -21,7 +22,7 @@
     "db:studio": "pnpm --filter @esk/db run studio",
     "db:seed": "pnpm --filter @esk/db run seed",
     "db:test-reset": "pnpm --filter @esk/db run test-db:reset",
-    "test:int": "turbo run test:int"
+    "test:int": "turbo run test:int --concurrency=2"
   },
   "devDependencies": {
     "@esk/config": "workspace:*",

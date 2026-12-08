@@ -95,6 +95,7 @@ Shared packages are compiled to `dist/` and must be built before the apps; `turb
 | `pnpm build` | Build every package and app |
 | `pnpm test` | Run all tests (Vitest) |
 | `pnpm lint` / `pnpm typecheck` | ESLint / TypeScript across the repo |
+| `pnpm check` | Lint, typecheck, test and build everything (run before committing) |
 | `pnpm format` | Format with Prettier |
 | `pnpm db:migrate` | Create and apply a migration after editing `packages/db/prisma/schema.prisma` |
 | `pnpm db:seed` | Load locations and the sample workspace (safe to run again) |
@@ -102,6 +103,8 @@ Shared packages are compiled to `dist/` and must be built before the apps; `turb
 | `pnpm db:studio` | Browse the dev database |
 | `pnpm --filter @esk/api test` | Run one package's tests |
 | `pnpm test:int` | Integration tests against the Neon `test` branch (empties it first) |
+
+The one-off commands run at most two tasks at a time (`--concurrency=2`). On a laptop, running more at once has made Windows refuse to start new processes (error `0xC0000142`). `pnpm dev` is not limited: its watchers are long-lived and mostly idle, and Turbo needs to start them all.
 
 ### Integration tests (real database)
 
